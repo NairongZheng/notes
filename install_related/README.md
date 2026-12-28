@@ -1,45 +1,48 @@
 # install_related
 
-软件/工具的安装、编译与使用记录。
+> [← 返回总目录](../README.md)
+
+软件、数据库与开发工具的安装、编译与使用记录。
 
 ## ai/ — AI / LLM 相关
 
-1. claudecode：claudecode 的使用
-2. codex：codex 的使用
-3. hermes_agent：hermes 使用
-4. hugging_face
-5. llama_factory：llama_factory 的使用
-6. nanobot：nanobot 使用
-7. openclaw：openclaw 使用
+- [claudecode.md](./ai/claudecode.md)：Claude Code 环境配置与使用
+- [codex.md](./ai/codex.md)：Codex CLI 环境配置与使用
+- [deepseek_harness.md](./ai/deepseek_harness.md)：DeepSeek Harness 环境配置与插件机制使用
+- [hermes_agent.md](./ai/hermes_agent.md)：Hermes Agent 安装与使用
+- [hugging_face.md](./ai/hugging_face.md)：Hugging Face 模型/数据集下载与常用 API
+- [llama_factory.md](./ai/llama_factory.md)：LLaMA-Factory 安装、数据格式与微调配置
+- [nanobot.md](./ai/nanobot.md)：Nanobot 安装与使用
+- [openclaw.md](./ai/openclaw.md)：OpenClaw 安装、配置与使用记录
 
 ## database/ — 数据库 / 存储 / 检索
 
-1. es_usage：elastic search 的使用
-2. milvus_usage：milvus 使用
-3. mysql_usage：mysql 使用
-4. postgresql_usage：PostgreSQL 使用
-5. redis_usage：redis 使用
-6. [lance：基础概念与使用](database/lance.md)
+- [es_usage.md](./database/es_usage.md)：Elasticsearch 安装与使用
+- [lance.md](./database/lance.md)：Lance 基础概念、nullable 字段、Lance Viewer 与 DuckDB UI 使用
+- [milvus_usage.md](./database/milvus_usage.md)：Milvus Docker 部署与使用
+- [mysql_usage.md](./database/mysql_usage.md)：MySQL 安装与基础操作
+- [postgresql_usage.md](./database/postgresql_usage.md)：PostgreSQL 安装与使用
+- [redis_usage.md](./database/redis_usage.md)：Redis 安装与使用
 
 ## tools/ — 通用开发工具
 
-1. ansible_test
-2. aws_s3：aws s3 的使用（aws cli）
-3. cloudflared：临时公网
-4. conda：conda 的使用
-5. git_usage：git 使用
-6. gitbook_and_github
-7. github_and_gitlab
-8. gpg：文件加解密
-9. ray_usage：ray 的使用
-10. rclone_usage：rclone 的使用
-11. tmux_and_screen_usage：tmux 跟 screen 的使用
-12. uv_usage：uv 环境的使用
-13. vim_usage
-14. vscode：vscode 的配置
-15. WSL
+- [ansible_test.md](./tools/ansible_test.md)：Ansible 自动化配置测试记录
+- [aws_s3.md](./tools/aws_s3.md)：AWS S3 与 AWS CLI 使用指南
+- [cloudflared.md](./tools/cloudflared.md)：Cloudflared 临时公网穿透
+- [conda.md](./tools/conda.md)：Conda 常用环境管理命令
+- [git_usage.md](./tools/git_usage.md)：Git rebase/merge 图解示例与基础用法
+- [gitbook_and_github.md](./tools/gitbook_and_github.md)：GitBook 与 GitHub Pages 配置
+- [github_and_gitlab.md](./tools/github_and_gitlab.md)：GitHub Actions、GitLab Pipelines、glab CLI 与 Runner 配置
+- [gpg.md](./tools/gpg.md)：GPG 文件加解密
+- [ray_usage.md](./tools/ray_usage.md)：Ray 安装与分布式使用
+- [rclone_usage.md](./tools/rclone_usage.md)：Rclone 安装与对象存储同步配置
+- [tmux_and_screen_usage.md](./tools/tmux_and_screen_usage.md)：tmux 与 screen 终端复用速查
+- [uv_usage.md](./tools/uv_usage.md)：uv 现代 Python 环境与依赖管理
+- [vim_usage.md](./tools/vim_usage.md)：Vim 常用操作与配置
+- [vscode.md](./tools/vscode.md)：VS Code 常用操作与配置
+- [WSL.md](./tools/WSL.md)：Windows Subsystem for Linux 安装与远程连接配置
 
 ## deprecated/ — 已弃用
 
-1. custom_flowise：自定义 flowise
-2. make_milvus：编译 milvus（直接看 database/milvus_usage 即可）
+- [custom_flowise.md](./deprecated/custom_flowise.md)：自定义 Flowise 部署记录（已停用）
+- [make_milvus.md](./deprecated/make_milvus.md)：源码编译 Milvus（现直接参考 [milvus_usage.md](./database/milvus_usage.md)）
