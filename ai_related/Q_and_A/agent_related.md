@@ -1,6 +1,17 @@
-## Agent相关
+# Agent 相关
 
-### Agent 与 harness 的基本概念
+> [← 返回 Q&A 目录](./README.md)
+
+- [Agent 与 harness 的基本概念](#agent-与-harness-的基本概念)
+- [主流 harness 的特点、优缺点与对比](#主流-harness-的特点优缺点与对比)
+- [上下文、记忆与 Skills](#上下文记忆与-skills)
+- [工具调用与可靠执行](#工具调用与可靠执行)
+- [多 Agent 协作](#多-agent-协作)
+- [Agent 评估与问题定位](#agent-评估与问题定位)
+- [Agent 训练与轨迹数据](#agent-训练与轨迹数据)
+- [补充综述：Agent 基础、工具与评估](#补充综述agent-基础工具与评估)
+
+## Agent 与 harness 的基本概念
 
 <details>
 <summary>一个最小可用的 Agent loop 应该包含哪些步骤？什么时候应该停止？</summary>
@@ -152,7 +163,7 @@
 
 </details>
 
-### 主流 harness 的特点、优缺点与对比
+## 主流 harness 的特点、优缺点与对比
 
 <details>
 <summary>主流 harness 各有什么设计特点？优缺点如何对比？</summary>
@@ -363,7 +374,7 @@
 
 </details>
 
-### 上下文、记忆与 Skills
+## 上下文、记忆与 Skills
 
 <details>
 <summary>Context Engineering 和 Prompt Engineering 有什么区别？</summary>
@@ -642,7 +653,7 @@
 
 </details>
 
-### 工具调用与可靠执行
+## 工具调用与可靠执行
 
 <details>
 <summary>如何设计工具名称、描述、参数和返回值，让模型更容易正确使用？</summary>
@@ -852,7 +863,7 @@
 
 </details>
 
-### 多 Agent 协作
+## 多 Agent 协作
 
 <details>
 <summary>是否使用多 Agent、使用多少个，由谁决定？什么情况下值得用？</summary>
@@ -1066,7 +1077,7 @@
 
 </details>
 
-### Agent 评估与问题定位
+## Agent 评估与问题定位
 
 <details>
 <summary>规则校验、LLM-as-a-Judge 和人工评估各适合什么任务？如何避免评估偏差？</summary>
@@ -1153,7 +1164,7 @@
 
 </details>
 
-### Agent 训练与轨迹数据
+## Agent 训练与轨迹数据
 
 <details>
 <summary>Agent 的多轮工具调用轨迹如何用于 SFT？哪些 token 应该计算 loss？</summary>
@@ -1262,7 +1273,7 @@
 
 </details>
 
-### Agent 基础、工具与评估
+## 补充综述：Agent 基础、工具与评估
 
 <details>
 <summary>Agent关键技术与流程</summary>

@@ -1,19 +1,18 @@
+# Q&A 专题问答
 
-问题跟答案按主题整理，以下目录链接到各专题文档。
+> [← 返回 AI 总览](../README.md)
 
-## 计算机基础
+问题与答案按专题整理为折叠卡片，以下目录可直接跳转到对应文档及小节。
 
-[计算机基础](./computer_basic.md)，包括以下问题：
+## [计算机基础](./computer_basic.md)
 
-```bash
+```text
 1. 进程、线程、协程
 ```
 
-## 深度学习基础
+## [深度学习基础](./deeplearning_basic.md)
 
-[深度学习基础](./deeplearning_basic.md)，包括以下几个问题：
-
-```bash
+```text
 1. 查全率、查准率、PR曲线、ROC曲线
 2. 损失函数
 3. 激活函数
@@ -22,38 +21,30 @@
 6. 正则化
 ```
 
-## 强化学习相关
+## [强化学习相关](./rl_related.md)
 
-[强化学习相关](./rl_related.md)，包括以下几个问题：
-
-```bash
+```text
 1. 强化学习的两种优化方法
 2. on-policy与off-policy
 3. PPO (Proximal Policy Optimization, 近端策略优化)
 4. loss不断下降，但reward一直震荡，是什么原因
 ```
 
-## 大模型相关
+## [大模型相关](./llm_related.md)
 
-[大模型相关](./llm_related.md)，包括以下几个问题：
+### [Transformer 与经典架构](./llm_related.md#transformer-与经典架构)
 
-```bash
-1. DPO (Direct Preference Optimization, 直接偏好优化)
-2. TRPO (Trust Region Policy Optimization, 信赖域策略优化)
-3. GRPO (Group Relative Policy Optimization)
-4. 大模型幻觉
-5. transformer 中为什么使用 layer normalization 而不是用 batch normalization
-6. multi-head self-attention（及transformer代码）
-7. 位置编码相关
-8. transformer在softmax中为什么要除以根号d_k
-9. LoRA (Low-Rank Adaptation of Large Language Models)
-10. 模型在训练和推理时的显存占用如何估算？
-11. Seq2Seq模型的核心组件是什么？Encoder-Decoder结构如何解决长程依赖问题？输入序列过长，如何解决计算量问题？
-12. MoE（专家混合模型，Mixture of Experts）
-13. KV Cache
+```text
+1. transformer 中为什么使用 layer normalization 而不是用 batch normalization
+2. multi-head self-attention（及transformer代码）
+3. 位置编码相关
+4. transformer在softmax中为什么要除以根号d_k
+5. Seq2Seq模型的核心组件是什么？Encoder-Decoder结构如何解决长程依赖问题？输入序列过长，如何解决计算量问题？
+6. MoE（专家混合模型，Mixture of Experts）
+7. 大模型幻觉
 ```
 
-### LLM 架构与推理效率
+### [LLM 架构与推理效率](./llm_related.md#llm-架构与推理效率)
 
 ```text
 1. 一段文本输入 Decoder-only Transformer 后，模型是怎样预测下一个 token 的？
@@ -62,12 +53,23 @@
 4. 首字延迟、每个输出 token 的耗时和吞吐量分别是什么？它们对应什么使用体验？
 5. 什么是“计算受限”和“显存带宽受限”？为什么 Prefill 和 Decode 的瓶颈往往不同？
 6. 为什么把多个请求组成一个 batch，通常能提高吞吐量？为什么不一定让单个请求更快？
-7. 权重量化、激活量化和 KV Cache 量化分别压缩什么？FP16、INT8、INT4 和 W4A16 这些名称怎么看？
-8. 为什么量化后显存更省，却不一定更快？精度下降又可能影响什么？
-9. 线性注意力是怎样保存历史信息的？它和保存完整 KV Cache 的方式有什么区别？
+7. KV Cache
+8. 模型在训练和推理时的显存占用如何估算？
+9. 权重量化、激活量化和 KV Cache 量化分别压缩什么？FP16、INT8、INT4 和 W4A16 这些名称怎么看？
+10. 为什么量化后显存更省，却不一定更快？精度下降又可能影响什么？
+11. 线性注意力是怎样保存历史信息的？它和保存完整 KV Cache 的方式有什么区别？
 ```
 
-### 推理模型与后训练
+### [微调与偏好对齐](./llm_related.md#微调与偏好对齐)
+
+```text
+1. LoRA (Low-Rank Adaptation of Large Language Models)
+2. DPO (Direct Preference Optimization, 直接偏好优化)
+3. TRPO (Trust Region Policy Optimization, 信赖域策略优化)
+4. GRPO (Group Relative Policy Optimization)
+```
+
+### [推理模型与后训练](./llm_related.md#推理模型与后训练)
 
 ```text
 1. Pretrain、Midtrain 和 SFT 中，哪些 token 应该计算 loss？
@@ -76,26 +78,22 @@
 4. 结果奖励与过程奖励有什么区别？如何避免模型钻奖励函数的空子？
 ```
 
-### 多模态 SFT 与训练排错
+### [多模态 SFT 与训练排错](./llm_related.md#多模态-sft-与训练排错)
 
 ```text
 1. Packing 长度没有超限，为什么训练仍会 OOM？多模态输入会增加哪些显存开销？
 ```
 
-## RAG相关
+## [RAG 相关](./rag_related.md)
 
-[RAG相关](./rag_related.md)，包括以下几个问题：
-
-```bash
+```text
 1. RAG（检索增强生成，Retrieval-Augmented Generation）技术
 2. RAG 过程中的 Query 改写技术
 ```
 
-## Agent相关
+## [Agent 相关](./agent_related.md)
 
-[Agent相关](./agent_related.md)，包含以下几个问题：
-
-### Agent 与 harness 的基本概念
+### [Agent 与 harness 的基本概念](./agent_related.md#agent-与-harness-的基本概念)
 
 ```text
 1. 一个最小可用的 Agent loop 应该包含哪些步骤？什么时候应该停止？
@@ -105,7 +103,7 @@
 5. 长时间运行的 Agent 如何记录进度、恢复中断，并确认任务真的完成？
 ```
 
-### 主流 harness 的特点、优缺点与对比
+### [主流 harness 的特点、优缺点与对比](./agent_related.md#主流-harness-的特点优缺点与对比)
 
 ```text
 1. 主流 harness 各有什么设计特点？优缺点如何对比？
@@ -117,7 +115,7 @@
 7. 面试中如何回答“你会怎么选择和评估一个 harness”？
 ```
 
-### 上下文、记忆与 Skills
+### [上下文、记忆与 Skills](./agent_related.md#上下文记忆与-skills)
 
 ```text
 1. Context Engineering 和 Prompt Engineering 有什么区别？
@@ -130,7 +128,7 @@
 8. Agentic RAG 和普通 RAG 有什么区别？Agent 如何决定是否检索、继续检索还是停止？
 ```
 
-### 工具调用与可靠执行
+### [工具调用与可靠执行](./agent_related.md#工具调用与可靠执行)
 
 ```text
 1. 如何设计工具名称、描述、参数和返回值，让模型更容易正确使用？
@@ -140,7 +138,7 @@
 5. 什么是间接 Prompt Injection？如何防止网页、文件或工具结果中的内容变成 Agent 的指令？
 ```
 
-### 多 Agent 协作
+### [多 Agent 协作](./agent_related.md#多-agent-协作)
 
 ```text
 1. 是否使用多 Agent、使用多少个，由谁决定？什么情况下值得用？
@@ -151,7 +149,7 @@
 6. A2A 和 MCP 有什么区别？普通的子 Agent 调用一定需要 A2A 吗？
 ```
 
-### Agent 评估与问题定位
+### [Agent 评估与问题定位](./agent_related.md#agent-评估与问题定位)
 
 ```text
 1. 规则校验、LLM-as-a-Judge 和人工评估各适合什么任务？如何避免评估偏差？
@@ -159,7 +157,7 @@
 3. 如何从 trace 中判断失败来自模型、上下文、工具、执行环境还是任务定义？
 ```
 
-### Agent 训练与轨迹数据
+### [Agent 训练与轨迹数据](./agent_related.md#agent-训练与轨迹数据)
 
 ```text
 1. Agent 的多轮工具调用轨迹如何用于 SFT？哪些 token 应该计算 loss？
@@ -168,9 +166,9 @@
 4. 如何筛选高质量 Agent 训练轨迹？失败轨迹、纠错轨迹和合成轨迹分别有什么价值？
 ```
 
-### Agent 基础、工具与评估
+### [补充综述：Agent 基础、工具与评估](./agent_related.md#补充综述agent-基础工具与评估)
 
-```bash
+```text
 1. Agent关键技术与流程
 2. Agent中的tool use
 3. Agent/LLM 输出质量评估方法
