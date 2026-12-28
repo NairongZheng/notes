@@ -7,6 +7,8 @@
 
 # RLHF整体流程
 
+> [← 返回 RL 目录](./README.md) · 延伸阅读：[大模型微调](../LLM/training/fine_tuning.md) · [On-Policy Distillation](../LLM/training/on_policy_distillation.md) · [偏好对齐问答（DPO / TRPO / GRPO）](../Q_and_A/llm_related.md#微调与偏好对齐)
+
 RLHF（Reinforcement Learning with Human Feedback，人类反馈强化学习）
 
 > **整体流程**

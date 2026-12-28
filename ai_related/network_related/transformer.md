@@ -8,6 +8,8 @@
 
 # transformer
 
+> [← 返回 network_related 目录](./README.md) · 本文侧重经典 Encoder-Decoder 结构与代码实现；现代 LLM 组件拆解（BPE / RoPE / MHA / MoE / Norm）详见 [LLM/fundamentals/transformer](../LLM/fundamentals/transformer/README.md)。
+
 ## 1. 概述
 
 ### 1.1. 网络整体结构
