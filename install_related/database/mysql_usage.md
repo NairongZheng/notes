@@ -1,4 +1,8 @@
 
+# MySQL 安装与使用
+
+> [← 返回 install_related 目录](../README.md)
+
 - [安装](#安装)
 - [命令行使用mysql](#命令行使用mysql)
 - [常用sql语句](#常用sql语句)
