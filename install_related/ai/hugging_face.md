@@ -1,9 +1,12 @@
 
 
-hugging face 提供 api 访问：[https://huggingface.co/docs/hub/api](https://huggingface.co/docs/hub/api)
+# Hugging Face Hub API 与下载示例
 
+> [← 返回 install_related 目录](../README.md)
 
-api：
+## API 文档入口
+
+Hugging Face 官方 API 文档：[https://huggingface.co/docs/hub/api](https://huggingface.co/docs/hub/api)
 
 ```shell
 # models 或者 datasets api:
@@ -13,8 +16,7 @@ api：
 # https://datasets-server.huggingface.co
 ```
 
-
-示例代码：
+## Python 调用与下载示例
 
 ```python
 import json
