@@ -3,7 +3,7 @@
 
 ## 计算机基础
 
-[计算机基础](./conputer_basic.md)，包括以下问题：
+[计算机基础](./computer_basic.md)，包括以下问题：
 
 ```bash
 1. 进程、线程、协程

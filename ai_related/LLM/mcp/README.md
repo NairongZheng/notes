@@ -322,7 +322,7 @@ touch weather.py
 
 上面的例子是 cline 调用 mcp server 完成任务，并且自己写的 server 也是使用 mcp 这个包来完成的，很多中间的协议和输入输出并不了解。
 
-写一个[截取输入输出的脚本](./weather/mpc_logger.py)来帮助理解。
+写一个[截取输入输出的脚本](./weather/mcp_logger.py)来帮助理解。
 
 **1. mcpserver 注册/建立连接**
 
@@ -332,7 +332,7 @@ touch weather.py
 "weather": {
     "command": "python",
     "args": [
-        "E:/code/notes/ai_related/LLM/mcp/weather/mpc_logger.py",
+        "E:/code/notes/ai_related/LLM/mcp/weather/mcp_logger.py",
         "uv",
         "--directory",
         "E:/code/notes/ai_related/LLM/mcp/weather",

@@ -363,7 +363,7 @@ Decoder可以划分为两部分，如下所示：
 - **训练跟预测保持了一致性**
 - （记住，transformer的输入是有两个的，一个在Encoder，一个在Decoder，中间还有一个交互）
 
-### 3.3. Dncoder和Decoder的交互层
+### 3.3. Encoder和Decoder的交互层
 
 **Encoder生成KV矩阵，Decoder生成Q矩阵**，然后进行普通的多头注意力机制
 
