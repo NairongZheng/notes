@@ -1,7 +1,9 @@
 
-## 强化学习相关
+# 强化学习相关
 
-强化学习相关的也可以去看看[强化学习](../RL/强化学习.md)、[白话强化学习笔记](../RL/白话强化学习笔记.md)或者[slaythespire_AI](../RL/slaythespire_AI.md)
+> [← 返回 Q&A 目录](./README.md)
+
+强化学习相关的也可以去看看 [强化学习](../RL/强化学习.md)、[白话强化学习笔记](../RL/白话强化学习笔记.md)、[RLHF](../RL/RLHF.md) 或 [slaythespire_AI](../RL/slaythespire_AI.md)
 
 <details>
 <summary>强化学习的两种优化方法</summary>

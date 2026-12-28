@@ -20,7 +20,9 @@
 
 # transformer
 
-![transformer](../../../images/20211125/20211125_transformer网络结构.jpg)
+> [← 返回 LLM 目录](../../README.md) · 本文侧重现代 LLM 的 Transformer 核心组件（BPE / RoPE / MHA / FFN / Norm）；经典 Encoder-Decoder 结构与代码实现详见 [network_related/transformer](../../../network_related/transformer.md)。
+
+![transformer](../../../../images/20211125/20211125_transformer网络结构.jpg)
 
 以下根据该图进行分块讲解。
 
