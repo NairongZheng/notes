@@ -1,3 +1,7 @@
+# Python 速查
+
+> [← 返回 dev_related 目录](./README.md) · 本文为 Python 日常命令、调试与 `pip` 速查；环境安装与虚拟环境管理详见 [conda.md](../install_related/tools/conda.md) 与 [uv_usage.md](../install_related/tools/uv_usage.md)。
+
 - [命令操作](#命令操作)
 - [调试变量查看](#调试变量查看)
 - [pip包管理](#pip包管理)
@@ -62,6 +66,8 @@ pyreverse -o png -p <pic_name> <folder_or_file_path>
 
 
 ## pip包管理
+
+> 多环境与项目依赖管理推荐搭配 [Conda](../install_related/tools/conda.md) 与 [uv](../install_related/tools/uv_usage.md)。
 
 **基础命令**
 
