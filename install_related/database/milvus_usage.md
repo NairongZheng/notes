@@ -1,3 +1,7 @@
+# Milvus 安装与使用
+
+> [← 返回 install_related 目录](../README.md)
+
 - [下载安装](#下载安装)
 - [python使用milvus](#python使用milvus)
 - [使用milvus insight可视化管理milvus](#使用milvus-insight可视化管理milvus)

@@ -1,3 +1,7 @@
+# Git 分支协作实战（rebase / merge 图解）
+
+> [← 返回 install_related 目录](../README.md) · 日常高频命令速查见 [dev_related/git.md](../../dev_related/git.md)，CI/CD 与 Runner 配置见 [github_and_gitlab.md](./github_and_gitlab.md)。
+
 - [rebase和merge应用示例](#rebase和merge应用示例)
   - [1. main分支和dev分支同时开发](#1-main分支和dev分支同时开发)
   - [2. 将dev分支自己的记录rebase](#2-将dev分支自己的记录rebase)
@@ -9,25 +13,7 @@
     - [4.1. 在dev上rebase到main](#41-在dev上rebase到main)
     - [4.2. 将dev分支merge到主分支](#42-将dev分支merge到主分支)
     - [4.3. 删除dev分支](#43-删除dev分支)
-- [git入门（较乱的记录）](#git入门较乱的记录)
-  - [获取本地仓库](#获取本地仓库)
-    - [工作流程](#工作流程)
-    - [查看提交日志](#查看提交日志)
-    - [版本回退](#版本回退)
-    - [是否添加文件至git管理](#是否添加文件至git管理)
-  - [分支](#分支)
-    - [解决冲突](#解决冲突)
-    - [分支在开发中使用的流程](#分支在开发中使用的流程)
-  - [git远程仓库](#git远程仓库)
-    - [配置SSH公钥](#配置ssh公钥)
-    - [操作远程仓库](#操作远程仓库)
-    - [从远程仓库克隆](#从远程仓库克隆)
-    - [从远程仓库抓取和拉取](#从远程仓库抓取和拉取)
-    - [远程冲突解决](#远程冲突解决)
-  - [铁令](#铁令)
-  - [其他](#其他)
-    - [git stash](#git-stash)
-    - [git fetch](#git-fetch)
+- [早期补充：git 入门记录（折叠）](#早期补充git-入门记录折叠)
 
 
 [参考连接](https://www.bilibili.com/video/BV19e4y1q7JJ)
@@ -396,7 +382,10 @@ git-log
 * 2df8c24 [zheng] 初始化仓库
 ```
 
-# git入门（较乱的记录）
+## 早期补充：git 入门记录（折叠）
+
+<details>
+<summary>展开查看早期 Git 入门与常用命令记录</summary>
 
 参考链接：[https://www.bilibili.com/video/BV1MU4y1Y7h5](https://www.bilibili.com/video/BV1MU4y1Y7h5)
 
@@ -548,3 +537,5 @@ A用户在本地修改代码后优先推送到远程仓库，此时B用户在本
 
 1. 需要切换到远程的一个分支的时候。`git fetch origin 远程分支名`，这样可以保证你待会儿切换过去的分支是远程最新的，否则有可能就是之前`git clone`时候的那个版本。（可以根据id查看看）。fetch之后就可以`git checkout -b 分支名 origin/远程分支名`，这样本地就有这个分支了
 2. 需要merge的时候，也需要fetch一下最新的版本，本地已经有修改还没提交的话，就可以配合stash使用一下。先更新再`stash pop`出来解决冲突。
+
+</details>

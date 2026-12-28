@@ -2,7 +2,7 @@
 
 > [← 返回总目录](../README.md)
 
-软件、数据库与开发工具的安装、编译与使用记录。
+软件、数据库与开发工具的**安装配置与专题教程（Guide）**；日常高频命令速查见 [dev_related/](../dev_related/README.md)。
 
 ## ai/ — AI / LLM 相关
 
@@ -30,7 +30,7 @@
 - [aws_s3.md](./tools/aws_s3.md)：AWS S3 与 AWS CLI 使用指南
 - [cloudflared.md](./tools/cloudflared.md)：Cloudflared 临时公网穿透
 - [conda.md](./tools/conda.md)：Conda 常用环境管理命令
-- [git_usage.md](./tools/git_usage.md)：Git rebase/merge 图解示例与基础用法
+- [git_usage.md](./tools/git_usage.md)：Git 分支协作实战（rebase / merge 图解与入门；日常速查见 [dev_related/git.md](../dev_related/git.md)）
 - [gitbook_and_github.md](./tools/gitbook_and_github.md)：GitBook 与 GitHub Pages 配置
 - [github_and_gitlab.md](./tools/github_and_gitlab.md)：GitHub Actions、GitLab Pipelines、glab CLI 与 Runner 配置
 - [gpg.md](./tools/gpg.md)：GPG 文件加解密

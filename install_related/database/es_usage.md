@@ -1,3 +1,7 @@
+# Elasticsearch 安装与使用
+
+> [← 返回 install_related 目录](../README.md)
+
 - [基本概念快速理解](#基本概念快速理解)
 - [安装elasticsearch](#安装elasticsearch)
 - [运行kibana](#运行kibana)

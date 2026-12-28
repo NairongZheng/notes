@@ -1,53 +1,74 @@
+# uv 环境与依赖管理
 
+> [← 返回 install_related 目录](../README.md) · 搭配工具：[Conda 环境管理](./conda.md) · [Python 日常速查](../../dev_related/python.md)
+
+- [核心理念](#核心理念)
+- [安装](#安装)
+- [项目初始化与解释器](#项目初始化与解释器)
+- [依赖管理](#依赖管理)
+- [运行与激活](#运行与激活)
+
+## 核心理念
+
+uv 的理念是：**所有项目都应该有自己独立、可复现的环境**。
+
+- 以指定的 Python 解释器（如 `/Users/.../python` 或 Conda 环境中的 Python）为基础；
+- 在项目目录下创建 `.venv`，所有依赖安装至 `.venv/lib/pythonX.X/site-packages`；
+- 自动生成 `uv.lock` 锁定依赖版本，不污染全局或 Conda 环境。
+
+## 安装
 
 ```shell
-# uv 的理念是：所有项目都应该有自己独立、可复现的环境
-# 也就是说，它会：
-# 用你指定的 /User/.../python 作为基础解释器
-# 然后在项目目录下建立一个 .venv
-# 所有包都装进这个 .venv/lib/pythonX.X/site-packages
-# 并生成 uv.lock 记录版本
-
-
-# 安装uv
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
+```
 
-# 使用uv（从空项目开始
+## 项目初始化与解释器
 
-# 1. 初始化，下面的命令会生成 .python-version main.py pyproject.toml README.md等文件
+从空项目开始：
+
+```shell
+# 1. 初始化项目，生成 .python-version、main.py、pyproject.toml、README.md 等文件
 uv init
 
-# 2. (可选)修改基础环境，把 .python-version 里面内容进行修改
-uv python list    # 可以查看有哪些python可以用（其中当前的conda环境的python可会显示）
-# 给版本号的话，若没有会自动下载
-# 给绝对路径（如conda的环境）的话会直接使用
-# 也可以使用 uv python pin ${python_path} 这个命令进行修改
+# 2. （可选）查看可用 Python 解释器（包含当前 Conda 环境）
+uv python list
 
-# 3. 查看python版本（之后使用uv run都是用的这个解释器）
-uv run python -V        # 查看版本
-uv run which python     # 查看具体python路径
+# 3. 修改基础解释器（传版本号若本地没有会自动下载；传绝对路径如 Conda 路径则直接使用）
+uv python pin ${python_path}
 
-# 4. 查看依赖
-uv pip list            # 这个跟pip list是一样的，查看的是当前的conda的python的依赖
-uv tree [--depth=1]    # 查看该项目的uv有哪些依赖
+# 4. 查看当前项目实际使用的 Python 版本与路径
+uv run python -V
+uv run which python
+```
 
-# 5. 添加依赖（写入pyproject.toml文件，并且会自己安装到uv虚拟环境中，不会污染conda的环境）
-uv add fastapi    # 移除依赖用 uv remove fastapi
+## 依赖管理
 
-# 6. 生成锁文件uv.lock
+```shell
+# 查看依赖
+uv pip list            # 与 pip list 类似，查看当前环境（如 Conda）的依赖
+uv tree [--depth=1]    # 查看当前 uv 项目的依赖树
+
+# 添加 / 移除依赖（写入 pyproject.toml 并安装到项目 .venv，不污染 Conda）
+uv add fastapi
+uv remove fastapi
+
+# 生成锁文件 uv.lock
 uv lock
 
-# 7. 同步安装依赖（根据锁文件）
+# 根据锁文件同步安装依赖
 uv sync
+```
 
-# 8. 运行
-uv run main.py    # 如果使用python main.py会使用conda环境的依赖，用不到uv管理的依赖
+## 运行与激活
 
-# 9. 激活uv依赖
-# 如果想要python main.py可以运行的话，可以手动激活uv的依赖
-source ./.venv/bin/activate    # 这样就可以使用python直接运行了
+```shell
+# 推荐：直接通过 uv run 运行（直接使用 python main.py 会落到 Conda 环境，用不到 .venv 依赖）
+uv run main.py
 
-# 10. 退出激活的话直接
+# 手动激活项目虚拟环境（激活后可直接执行 python main.py）
+source ./.venv/bin/activate
+
+# 退出虚拟环境
 deactivate
 ```
