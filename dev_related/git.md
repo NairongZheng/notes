@@ -608,7 +608,7 @@ git check-attr -a -- /path/to/file
 
 ### merge和rebase
 
-查看[git_usage](../install_related/git_usage.md)
+查看[git_usage](../install_related/tools/git_usage.md)
 
 ### pr 提交与 review
 

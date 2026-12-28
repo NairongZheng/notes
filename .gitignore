@@ -1,6 +1,11 @@
 tmp
 images/picture_passwd_nai.pptx
 .vscode
+.claude/
+.obsidian/
 .DS_Store
 __pycache__/
+*.pyc
 .venv/
+*.log
+!ai_related/LLM/mcp/weather/mcp_io.log

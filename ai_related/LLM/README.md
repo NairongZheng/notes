@@ -4,7 +4,7 @@
   - [一些参数介绍](#一些参数介绍)
   - [资源计算(参数量、存储、显存)](#资源计算参数量存储显存)
 - [部署与请求](#部署与请求)
-- [查看 tensorboaed](#查看-tensorboaed)
+- [查看 TensorBoard](#查看-tensorboard)
 - [some\_pkg](#some_pkg)
   - [AutoTokenizer](#autotokenizer)
   - [AutoModel \& AutoConfig](#automodel--autoconfig)
@@ -472,7 +472,7 @@ a n
 
 详见 [deploy_and_request](./deploy_and_request.md)
 
-# 查看 tensorboaed
+# 查看 TensorBoard
 
 ```shell
 tensorboard --logdir <tensorboard_dir> --port <port>

@@ -319,7 +319,7 @@ sha256sum <filename>    # sha256
 
 **文件加密**
 
-具体查看[gpg文件加密](../install_related/gpg.md)
+具体查看[gpg文件加密](../install_related/tools/gpg.md)
 
 ```bash
 # 1. 安装gpg：`sudo apt install gnupg`

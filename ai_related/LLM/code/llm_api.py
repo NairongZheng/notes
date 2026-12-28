@@ -492,7 +492,7 @@ def main():
     # test_post(azure_openai_endpoint, azure_openai_api_key, model_name, chat_messages, chat_tools, test_type="azure", enable_reasoning=False)
     
     # # 6. 测试 post lightllm generate
-    # test_post_lightllm_generate(url="http://10.119.20.237:8000/generate", messages=chat_messages, tools=chat_tools, enable_reasoning=True)
+    # test_post_lightllm_generate(url="http://<host>:8000/generate", messages=chat_messages, tools=chat_tools, enable_reasoning=True)
 
 
 if __name__ == "__main__":
