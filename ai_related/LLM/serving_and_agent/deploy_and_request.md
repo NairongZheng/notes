@@ -92,6 +92,8 @@ python -m lightllm.server.api_server \
 
 ## 使用 vllm 部署
 
+> 生产级参数拆解（256K 长上下文 / FP8 / 多模态 / Reasoning & Tool Call / 启动自检与 `--check-only` / 新模型迁移清单）详见专题笔记：[vLLM 部署与调优指南](./vllm.md)。
+
 vllm：[官方文档(en)](https://docs.vllm.ai/)，[cli参数(en)](https://docs.vllm.ai/en/latest/cli/)
 
 **安装环境**

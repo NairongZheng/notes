@@ -21,7 +21,8 @@
 
 ## `serving_and_agent/` — 推理部署与协议
 
-- [deploy_and_request.md](./serving_and_agent/deploy_and_request.md)：推理框架部署（sglang / lightllm / vLLM）与 API 请求方式
+- [deploy_and_request.md](./serving_and_agent/deploy_and_request.md)：推理框架部署（sglang / lightllm / vLLM 速查）与 API 请求方式
+- [vllm.md](./serving_and_agent/vllm.md)：vLLM 生产级部署与调优指南（256K 长上下文、FP8、多模态、Reasoning/Tool Call、Pre-flight 自检与 `--check-only`）
 - [tool_calls.md](./serving_and_agent/tool_calls.md)：JSON Schema 与 Function Calling / Tool Calls 机制
 - [mcp/](./serving_and_agent/mcp/README.md)：Model Context Protocol（MCP）原理、客户端实现与底层 JSON-RPC 协议抓取
 
