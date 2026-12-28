@@ -1,7 +1,7 @@
 
 ## 大模型相关
 
-[大模型微调](../LLM/fine_tuning.md)
+[大模型微调](../LLM/training/fine_tuning.md)
 
 [RLHF](../RL/RLHF.md)
 
@@ -696,7 +696,7 @@ class TransformerEncoder(nn.Module):
 
 <br>
 
-在[大模型微调](../LLM/fine_tuning.md)里面有详细介绍。
+在[大模型微调](../LLM/training/fine_tuning.md)里面有详细介绍。
 
 </details>
 

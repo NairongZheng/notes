@@ -8,4 +8,4 @@ __pycache__/
 *.pyc
 .venv/
 *.log
-!ai_related/LLM/mcp/weather/mcp_io.log
+!ai_related/LLM/serving_and_agent/mcp/weather/mcp_io.log

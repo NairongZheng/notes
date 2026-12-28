@@ -166,7 +166,7 @@ vllm serve $model_dir \
 
 # 请求llm
 
-[参考脚本](./code/llm_api.py)
+[参考脚本](../code/llm_api.py)
 
 **几个不同请求接口的介绍（重要！）**
 

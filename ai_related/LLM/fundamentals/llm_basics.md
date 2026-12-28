@@ -1,6 +1,6 @@
 # LLM 基础概念与资源估算
 
-> [← 返回 LLM 目录](./README.md)
+> [← 返回 LLM 目录](../README.md)
 
 - [一、模型文件介绍](#一模型文件介绍)
 - [二、常见训练与推理参数](#二常见训练与推理参数)
@@ -344,7 +344,7 @@ a n
 **`dp_size`、`tp_size`、`pp_size`**
 
 > 满足：$\text{总GPU数}=\text{dp\_size}\times\text{tp\_size}\times\text{pp\_size}$
-> 具体查看 [model_train](./model_train.md) 中的相关介绍。
+> 具体查看 [model_train](../training/model_train.md) 中的相关介绍。
 
 **`temperature` 与 `top_p`**
 
@@ -455,7 +455,7 @@ a n
 
 ### 部署与请求
 
-详见 [deploy_and_request](./deploy_and_request.md)。
+详见 [deploy_and_request](../serving_and_agent/deploy_and_request.md)。
 
 ### 查看 TensorBoard
 
@@ -465,5 +465,5 @@ tensorboard --logdir <tensorboard_dir> --port <port>
 
 ### Hugging Face 常用包示例
 
-- `AutoTokenizer`：[demo_AutoTokenizer.py](./code/demo_AutoTokenizer.py)
-- `AutoModel & AutoConfig`：[demo_AutoModel_and_AutoConfig.py](./code/demo_AutoModel_and_AutoConfig.py)
+- `AutoTokenizer`：[demo_AutoTokenizer.py](../code/demo_AutoTokenizer.py)
+- `AutoModel & AutoConfig`：[demo_AutoModel_and_AutoConfig.py](../code/demo_AutoModel_and_AutoConfig.py)

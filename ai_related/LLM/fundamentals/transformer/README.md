@@ -20,7 +20,7 @@
 
 # transformer
 
-![transformer](../../../images/20211125/20211125_transformer网络结构.jpg)
+![transformer](../../../../images/20211125/20211125_transformer网络结构.jpg)
 
 以下根据该图进行分块讲解。
 

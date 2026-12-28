@@ -238,7 +238,7 @@ srun -N 2 -n 8 python train.py --launcher slurm
 1. 通信成本高：层与层之间频繁通信
 2. 后面的层要等前面的层，造成 GPU 之间的空闲等待和不均衡
 
-![model_parallel](../../images/2025/20251202_1_llm_model_parallel.png)
+![model_parallel](../../../images/2025/20251202_1_llm_model_parallel.png)
 
 # Pipeline Parallelism (PP) - 管道并行
 
@@ -246,7 +246,7 @@ srun -N 2 -n 8 python train.py --launcher slurm
 
 **Pipeline 并行 ≈ 改进版的模型并行**，通过**微批处理 micro-batching** 减少 GPU 空闲时间，提升并行效率。
 
-![pipeline_parallel](../../images/2025/20251202_2_llm_pipeline_parallel.png)
+![pipeline_parallel](../../../images/2025/20251202_2_llm_pipeline_parallel.png)
 
 **过程**：
 1. 把一个大批次的数据拆成多个**小批次 micro-barch**
@@ -260,7 +260,7 @@ srun -N 2 -n 8 python train.py --launcher slurm
 
 pipeline 并行，还有更多的进阶优化版本，通过调整计算顺序和层的顺序，降低 Bubble
 
-![pipeline_parallel_optimize](../../images/2025/20251202_3_llm_pipeline_parallel_optimize.png)
+![pipeline_parallel_optimize](../../../images/2025/20251202_3_llm_pipeline_parallel_optimize.png)
 
 # Tensor Parallelism (TP) - 张量并行
 
@@ -271,7 +271,7 @@ pipeline 并行，还有更多的进阶优化版本，通过调整计算顺序�
 2. A 进行了列分块
 3. B 进行了行分块
 
-![tensor_parallel](../../images/2025/20251202_4_llm_tensor_parallel.png)
+![tensor_parallel](../../../images/2025/20251202_4_llm_tensor_parallel.png)
 
 **张量并行算法上无非就是数学上的矩阵分块技巧罢了**。
 - 把一大块张量分成几部分，分给多个 GPU 一起计算。
@@ -292,7 +292,7 @@ $$
 - 将每个层进一步拆分到 2 个 GPU 上，执行 Tensor Parallelism
 - 所以总共需要 4 块 GPU
 
-![combine_PP_and_TP](../../images/2025/20251202_5_llm_combine_PP_and_TP.png)
+![combine_PP_and_TP](../../../images/2025/20251202_5_llm_combine_PP_and_TP.png)
 
 # Sequence Parallelism (SP) - 序列并行
 
@@ -512,7 +512,7 @@ token_2 → Expert 0, 7 (需要 GPU 0, 3 通信)
 - 把**模型的参数**、**优化器的状态信息**，以及**反向传播中产生的梯度**，切分后分不到不同的 GPU 上进行处理，从而节省内存并提高训练效率。**零冗余是说没有任何信息是重复存储的。**
 - ZeRO 是一种数据并行 DP 方法，全称叫 ZeRO-DP（但 ZeRO3 更接近模型并行）
 
-![ZeRO](../../images/2025/20251202_6_llm_ZeRO.png)
+![ZeRO](../../../images/2025/20251202_6_llm_ZeRO.png)
 
 **后面的说明都基于这张图！！！！**
 

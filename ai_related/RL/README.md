@@ -9,4 +9,4 @@
 - [RLHF](./RLHF.md)：Reinforcement Learning with Human Feedback（SFT → RM → PPO 整体流程）
 - [slaythespire_AI](./slaythespire_AI.md)：《杀戮尖塔》AI 建模与强化学习探索记录
 
-延伸阅读：[RL 问答笔记](../Q_and_A/rl_related.md) · [On-Policy Distillation](../LLM/on_policy_distillation.md)
+延伸阅读：[RL 问答笔记](../Q_and_A/rl_related.md) · [On-Policy Distillation](../LLM/training/on_policy_distillation.md)

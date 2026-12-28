@@ -13,7 +13,7 @@
 
 ## 常用直达入口
 
-- **大模型与后训练**：[LLM 专题目录](./ai_related/LLM/README.md) · [Attention 演进](./ai_related/LLM/Attention.md) · [分布式训练](./ai_related/LLM/model_train.md) · [On-Policy Distillation](./ai_related/LLM/on_policy_distillation.md)
+- **大模型与后训练**：[LLM 专题目录](./ai_related/LLM/README.md) · [Attention 演进](./ai_related/LLM/fundamentals/Attention.md) · [分布式训练](./ai_related/LLM/training/model_train.md) · [On-Policy Distillation](./ai_related/LLM/training/on_policy_distillation.md)
 - **Agent 与核心问答**：[Q&A 总目录](./ai_related/Q_and_A/README.md) · [Agent 与 Harness 问答](./ai_related/Q_and_A/agent_related.md) · [LLM 架构与后训练问答](./ai_related/Q_and_A/llm_related.md)
 - **常用数据与开发工具**：[Lance 与 DuckDB](./install_related/database/lance.md) · [GitHub/GitLab CI & Runner](./install_related/tools/github_and_gitlab.md) · [CI 示例配置](./.github/workflows/manual-ci.yml)
 

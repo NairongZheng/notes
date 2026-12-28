@@ -2,7 +2,7 @@
 - [LLM 推理与贝叶斯](#llm-推理与贝叶斯)
 - [LLM 中的重要性采样与 KL 散度](#llm-中的重要性采样与-kl-散度)
 
-先看看概率论基础知识：[probability_theory](../basic/probability_theory.md)
+先看看概率论基础知识：[probability_theory](../../basic/probability_theory.md)
 
 # 理解贝叶斯公式
 

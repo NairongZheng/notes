@@ -34,7 +34,7 @@ MCP(Model Context Protocol) 统一标准，由 Anthropic 牵头制定。
 [mcp 官方说明文档](https://modelcontextprotocol.io/docs/getting-started/intro)
 
 在这之前要提前安装几个需要的包或者插件：
-1. [安装 nvm](../../../dev_related/op_and_cmd.md) 来使用 `npm` 与 `mpx`
+1. [安装 nvm](../../../../dev_related/op_and_cmd.md) 来使用 `npm` 与 `mpx`
 2. [安装 uv](https://github.com/astral-sh/uv) 来使用 `uv run` 与 `uvx`
 3. 安装 vscode/cursor 的 `cline` 插件
 4. 安装 vscode 的 `mcp inspector` 插件
@@ -76,7 +76,7 @@ npx -y mcp-deepwiki@latest
 
 可以使用 vscode 的插件 mcp inspector 来查看具体这个 mcp 有哪些 tools
 
-![](../../../images/2025/20251205_1_mcp_npx.png)
+![](../../../../images/2025/20251205_1_mcp_npx.png)
 
 ## uvx / uv run 系列 —— Python MCP Server
 
@@ -111,7 +111,7 @@ uvx --with mcp-server-weibo mcp-server-weibo
 
 该例子就会出现下图：
 
-![](../../../images/2025/20251205_2_mcp_uvx.png)
+![](../../../../images/2025/20251205_2_mcp_uvx.png)
 
 ## mcp-remote 系列 —— 远程托管的 MCP
 
@@ -148,7 +148,7 @@ npx mcp-remote https://berlin-transport.mcp-tools.app/sse
 
 也可以在插件中查看：
 
-![](../../../images/2025/20251205_3_mcp_mcp-remote.png)
+![](../../../../images/2025/20251205_3_mcp_mcp-remote.png)
 
 ## smithery 系列 —— MCP 工具集市（最常见）
 
@@ -190,7 +190,7 @@ npx @smithery/cli run <package-name> --key <api-key> [args...]
 
 也可以使用插件查看：
 
-![](../../../images/2025/20251205_4_mcp_mcp-sse-only.png)
+![](../../../../images/2025/20251205_4_mcp_mcp-sse-only.png)
 
 </details>
 
@@ -199,7 +199,7 @@ npx @smithery/cli run <package-name> --key <api-key> [args...]
 
 mcp 交互流程：
 
-![](../../../images/2025/20251207_0_cline_mcp.png)
+![](../../../../images/2025/20251207_0_cline_mcp.png)
 
 下面举例说明如何用 cline 使用 mcp。
 
@@ -207,7 +207,7 @@ mcp 交互流程：
 
 配置参考如下：
 
-![](../../../images/2025/20251207_6_cline_mcp_cline_settings.png)
+![](../../../../images/2025/20251207_6_cline_mcp_cline_settings.png)
 
 ## 使用他人制作的 mcp server: uvx 部分
 
@@ -235,7 +235,7 @@ MCP Servers -> Configure -> Configure MCP Servers 打开 cline_mcp_settings.json
 
 此时 cline 就会调用 刚刚配置好的 fetch 这个 mcp 来完成任务。如图：
 
-![](../../../images/2025/20251207_1_cline_mcp_uvx.png)
+![](../../../../images/2025/20251207_1_cline_mcp_uvx.png)
 
 ## 使用他人制作的 mcp server: npx 部分
 
@@ -259,7 +259,7 @@ MCP Servers -> Configure -> Configure MCP Servers 打开 cline_mcp_settings.json
 
 结果如下图所示：
 
-![](../../../images/2025/20251207_2_cline_mcp_npx.png)
+![](../../../../images/2025/20251207_2_cline_mcp_npx.png)
 
 ## 创建自己的 mcp server
 
@@ -267,7 +267,7 @@ MCP Servers -> Configure -> Configure MCP Servers 打开 cline_mcp_settings.json
 
 
 ```shell
-cd <repo_root>/ai_related/LLM/mcp
+cd <repo_root>/ai_related/LLM/serving_and_agent/mcp
 
 # Create a new directory for our project
 uv init weather
@@ -293,7 +293,7 @@ touch weather.py
     "command": "uv",
     "args": [
         "--directory",
-        "E:/code/notes/ai_related/LLM/mcp/weather",
+        "E:/code/notes/ai_related/LLM/serving_and_agent/mcp/weather",
         "run",
         "weather.py"
     ],
@@ -303,7 +303,7 @@ touch weather.py
 
 启动之后如下图所示：
 
-![](../../../images/2025/20251207_3_cline_mcp_custom_weather_1.png)
+![](../../../../images/2025/20251207_3_cline_mcp_custom_weather_1.png)
 
 （上面的 npx 我之前是在 wsl 运行的，所以这边 windows 启动失败了）
 
@@ -315,7 +315,7 @@ touch weather.py
 
 结果见下图：
 
-![](../../../images/2025/20251207_4_cline_mcp_custom_weather_2.png)
+![](../../../../images/2025/20251207_4_cline_mcp_custom_weather_2.png)
 
 
 # MCP 底层协议分析的原理与方法
@@ -332,10 +332,10 @@ touch weather.py
 "weather": {
     "command": "python",
     "args": [
-        "E:/code/notes/ai_related/LLM/mcp/weather/mcp_logger.py",
+        "E:/code/notes/ai_related/LLM/serving_and_agent/mcp/weather/mcp_logger.py",
         "uv",
         "--directory",
-        "E:/code/notes/ai_related/LLM/mcp/weather",
+        "E:/code/notes/ai_related/LLM/serving_and_agent/mcp/weather",
         "run",
         "weather.py"
     ],
@@ -392,7 +392,7 @@ touch weather.py
 在终端运行以下命令：
 
 ```shell
-uv --directory E:/code/notes/ai_related/LLM/mcp/weather run weather.py
+uv --directory E:/code/notes/ai_related/LLM/serving_and_agent/mcp/weather run weather.py
 ```
 
 运行之后会发现终端“卡住”了，其实这时候是交互模式，可以跟 mcp server 进行交互了。采用上面 log 类似的格式就可以一步步进行交互了。
@@ -422,7 +422,7 @@ uv --directory E:/code/notes/ai_related/LLM/mcp/weather run weather.py
 
 整个终端交互的流程如下图所示（红框是我发送的内容，下面的是 mcp server 的回复）：
 
-![](../../../images/2025/20251207_5_cline_mcp_interact_with_cmd.png)
+![](../../../../images/2025/20251207_5_cline_mcp_interact_with_cmd.png)
 
 
 这是再回去看看最上面的交互图，就发现，里面的每个交互都可以在日志中找到！
@@ -442,7 +442,7 @@ uv --directory E:/code/notes/ai_related/LLM/mcp/weather run weather.py
 
 流程图：
 
-![](../../../images/2025/20251207_7_cline_mcp_model_proxy_1.png)
+![](../../../../images/2025/20251207_7_cline_mcp_model_proxy_1.png)
 
 后续的内容就省略啦。可以直接去看参考视频。讲的非常好。
 

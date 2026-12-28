@@ -1720,15 +1720,15 @@ if __name__ == "__main__":
 
 **MHA、MQA、QGA**
 
-![MHA_MQA_QGA](../../images/2025/20250707_MHA_MQA_QGA.png)
+![MHA_MQA_QGA](../../../images/2025/20250707_MHA_MQA_QGA.png)
 
 **MLA**
 
-![MLA](../../images/2026/20260224_deepseek_v2.png)
+![MLA](../../../images/2026/20260224_deepseek_v2.png)
 
 **DSA**
 
-![DSA](../../images/2026/20260224_deepseek_v32.png)
+![DSA](../../../images/2026/20260224_deepseek_v32.png)
 
 ## 总结与展望
 
