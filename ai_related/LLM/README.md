@@ -7,6 +7,7 @@
 ## `fundamentals/` — 基础与架构
 
 - [llm_basics.md](./fundamentals/llm_basics.md)：模型文件结构（`config.json` / `tokenizer` / `safetensors`）、核心参数与显存估算
+- [gpu_hardware.md](./fundamentals/gpu_hardware.md)：AI 显卡与算力硬件指南（主流 GPU 全景对比、算术强度、NVLink/PCIe 拓扑、选卡速查与验卡命令）
 - [transformer/](./fundamentals/transformer/README.md)：现代 LLM 的 Transformer 核心组件（BPE/BBPE、Embedding、RoPE、MHA、FFN）
 - [Attention.md](./fundamentals/Attention.md)：注意力机制演进（MHA、MQA、GQA、MLA、DSA）
 - [probability_theory_in_LLM.md](./fundamentals/probability_theory_in_LLM.md)：大语言模型中的概率论视角
