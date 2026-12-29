@@ -1,6 +1,6 @@
 # vLLM 部署与调优指南
 
-> [← 返回 LLM 目录](../README.md) · 相关笔记：[部署与请求总览](./deploy_and_request.md) · [Tool Calls 机制](./tool_calls.md) · [显存与资源估算](../fundamentals/llm_basics.md#三资源计算参数量存储显存) · [推理效率问答](../../Q_and_A/llm_related.md#llm-架构与推理效率)
+> [← 返回 LLM 目录](../README.md)
 
 面向长上下文（如 256K）、多模态（VL）及 Agent（Reasoning + Tool Call）场景的 vLLM 生产级部署实践与参数调优笔记。
 

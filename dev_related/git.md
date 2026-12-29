@@ -1,6 +1,6 @@
 # Git 速查
 
-> [← 返回 dev_related 目录](./README.md) · 本文为日常高频命令速查；rebase/merge 实战图解见 [git_usage.md](../install_related/tools/git_usage.md)，GitHub Actions / GitLab CI & Runner 见 [github_and_gitlab.md](../install_related/tools/github_and_gitlab.md)。
+> [← 返回 dev_related 目录](./README.md)
 
 - [配置相关](#配置相关)
   - [换行符说明与配置](#换行符说明与配置)

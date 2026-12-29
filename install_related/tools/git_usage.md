@@ -1,6 +1,6 @@
 # Git 分支协作实战（rebase / merge 图解）
 
-> [← 返回 install_related 目录](../README.md) · 日常高频命令速查见 [dev_related/git.md](../../dev_related/git.md)，CI/CD 与 Runner 配置见 [github_and_gitlab.md](./github_and_gitlab.md)。
+> [← 返回 install_related 目录](../README.md)
 
 - [rebase和merge应用示例](#rebase和merge应用示例)
   - [1. main分支和dev分支同时开发](#1-main分支和dev分支同时开发)

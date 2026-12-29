@@ -1,6 +1,6 @@
 # Conda 安装与环境管理
 
-> [← 返回 install_related 目录](../README.md) · 搭配工具：[uv 依赖管理](./uv_usage.md) · [Python 日常速查](../../dev_related/python.md)
+> [← 返回 install_related 目录](../README.md)
 
 - [conda 常用命令](#conda-常用命令)
 - [conda 下载与配置](#conda-下载与配置)
