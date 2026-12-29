@@ -1,6 +1,6 @@
 # 大模型相关
 
-> [← 返回 Q&A 目录](./README.md) · 延伸阅读：[大模型微调](../LLM/training/fine_tuning.md) · [RLHF](../RL/RLHF.md) · [On-Policy Distillation](../LLM/training/on_policy_distillation.md)
+> [← 返回 Q&A 目录](./README.md)
 
 - [Transformer 与经典架构](#transformer-与经典架构)
 - [LLM 架构与推理效率](#llm-架构与推理效率)
