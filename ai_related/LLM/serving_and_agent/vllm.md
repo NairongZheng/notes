@@ -1,189 +1,200 @@
-# vLLM 部署与调优指南
+# vLLM 部署、观测与调优速查手册
 
-> [← 返回 LLM 目录](../README.md)
+> [← 返回 LLM 目录](../README.md) · 官方文档：[vLLM Docs](https://docs.vllm.ai/) · [CLI Serve 参数](https://docs.vllm.ai/en/latest/cli/serve.html)
 
-面向长上下文（如 256K）、多模态（VL）及 Agent（Reasoning + Tool Call）场景的 vLLM 生产级部署实践与参数调优笔记。
+面向长上下文（256K / 1M）、多模态（VL）及 Agent（Reasoning + Tool Call）场景的 vLLM 实战笔记。按 **「懂原理 → 上线前核对 → 配参数启动 → `curl` 体检 → 压测调优与扩缩容 → 排错」** 的真实工作流编排，兼顾**系统复习**与**临场速查**。
 
-- [一、环境安装与关键环境变量](#一环境安装与关键环境变量)
-- [二、核心启动参数分组拆解](#二核心启动参数分组拆解)
-  - [2.1 并行、精度与量化](#21-并行精度与量化)
-  - [2.2 卡数与显存速算（TP / DP / EP 选型）](#22-卡数与显存速算tp--dp--ep-选型)
-  - [2.3 长上下文、显存与批处理调度](#23-长上下文显存与批处理调度)
-  - [2.4 多模态（Vision-Language）控制](#24-多模态vision-language控制)
-  - [2.5 Reasoning、Tool Call 与 Chat Template](#25-reasoningtool-call-与-chat-template)
-- [三、启动脚本模板与工程自检](#三启动脚本模板与工程自检)
-  - [3.1 标准启动脚本（纯 Bash）](#31-标准启动脚本纯-bash)
-  - [3.2 启动前自检与零显存干跑校验（Python）](#32-启动前自检与零显存干跑校验python)
-- [四、多机部署原则与上线验证](#四多机部署原则与上线验证)
-  - [4.1 多机部署（Ray）核心原则](#41-多机部署ray核心原则)
-  - [4.2 上线冒烟验证（Reasoning + Tool Call）](#42-上线冒烟验证reasoning--tool-call)
-  - [4.3 运行日志指标速读](#43-运行日志指标速读)
-- [五、迁移适配新模型（如 Qwen 新一代 / MoE）核对清单](#五迁移适配新模型如-qwen-新一代--moe核对清单)
-- [六、常见问题排错速查](#六常见问题排错速查)
+**高频速查直达**：[显存与卡数速算](#22-卡数与显存速算) · [核心参数速查](#31-核心参数速查) · [启动脚本模板](#32-标准启动脚本与启动前自检) · [`curl` 负载体检](#42-服务负载与吞吐体检curl-速查) · [吞吐瓶颈调优](#51-吞吐瓶颈定位与调优速查) · [无损扩缩容](#52-多实例无损扩缩容与探针) · [报错排错](#六常见报错与排错速查)
 
 ---
 
-## 一、环境安装与关键环境变量
+## 一、先懂原理：3 分钟建立 vLLM 心智模型
 
-官方文档：[vLLM Docs](https://docs.vllm.ai/) · [CLI Serve 参数参考](https://docs.vllm.ai/en/latest/cli/serve.html)
+先看清一条请求在 vLLM 里是怎么跑的，后面所有参数就都串联起来了：
 
-### 1.1 安装建议
-
-新架构模型（如新一代 Qwen / MoE / VL 变体）往往强依赖特定版本的 `vllm` 与 `transformers`，优先使用验证过的镜像环境，或在独立环境中显式锁版本：
-
-```shell
-conda create -n vllm python=3.12 -y
-conda activate vllm
-pip install uv
-uv pip install "vllm==<target_version>"
+```text
+用户请求（Prompt）
+  │
+  ▼  1. Prefill（首字计算，吃算力）
+  │     • 开启 --enable-prefix-caching：命中的历史前缀直接跳过计算
+  │     • 开启 --enable-chunked-prefill：超长输入按 --max-num-batched-tokens 切块，与 Decode 穿插执行
+  ▼  2. 写入 KV Cache（吃显存）
+  │     • 总容量由 --gpu-memory-utilization 和 --kv-cache-dtype 决定
+  │     • 显存打满（>95%）会触发 Preemption（踢出请求重算），吞吐断崖下跌
+  ▼  3. 并发 Decode（逐 token 生成，吃显存带宽）
+  │     • 单实例同时在跑的请求数上限由 --max-num-seqs 控制
+  │     • 多卡间每层做通信：能小 TP 多副本，就别无谓拉大 TP
+  ▼  4. 输出解析（Agent 关键）
+        • --reasoning-parser 剥离思考链，--tool-call-parser 解析结构化工具调用
 ```
 
-> 在集群共享存储（如 NFS / 网络盘）环境下，尽量使用容器镜像内置的 Python 与 `vllm`，避免 `PATH` 混入共享盘环境导致导入极慢或依赖错位。
-
-### 1.2 常用关键环境变量
-
-| 环境变量 | 推荐值 | 作用与使用场景 |
-| :--- | :--- | :--- |
-| `VLLM_USE_MODELSCOPE` | `0` | 禁用 ModelScope 拦截，强制从本地 HF 目录加载权重，防止离线或内网环境触发意外的 Hub 拉取 |
-| `VLLM_USE_RUST_FRONTEND` | `0` | 关闭 Rust 前端；在自定义 `chat_template`、复杂 Tool/Reasoning Parser 或特定版本存在兼容性问题时更稳妥 |
-| `VLLM_ENGINE_READY_TIMEOUT_S` | `1800` | 拉长引擎就绪超时（单位：秒）；256K 长上下文 + FP8 量化 + 多模态 + CUDA Graph 预热耗时较长，默认超时易误杀正在初始化的进程 |
-| `CUDA_VISIBLE_DEVICES` | 如 `0,1` | 显式绑定当前服务占用的物理卡，避免与同机其他进程抢卡 |
-| `VLLM_ATTENTION_BACKEND` | 按需设置 | 显式指定注意力后端（如 `FLASH_ATTN` / `FLASHINFER`），用于排查特定架构或量化下的算子精度/兼容问题 |
+**记住 3 条核心铁律**：
+1. **显存决定“能装多少上下文与并发”**：权重占完后，剩下的显存全是 KV Cache；KV 池越大，不仅并发更高，**Prefix Cache 留存的历史轮次越多，命中率越高，反而越省算力**。
+2. **吞吐优化优先“小 TP + 多副本”**：只要小 TP（如 `TP=2`）能放下权重和目标 KV Cache，同样 8 卡跑 **4 × `TP=2`** 通常比 **2 × `TP=4`** 总吞吐高 **20%~35%**（每层少一半跨卡 AllReduce 通信）。
+3. **调参先看指标再动手**：先看 `/metrics` 判断卡在并发上限（`Waiting > 0` 但 KV 空）、显存上限（KV > 90%）、还是算力/通信上限，绝不盲调。
 
 ---
 
-## 二、核心启动参数分组拆解
+## 二、上线前准备：环境、卡数与模型核对
 
-### 2.1 并行、精度与量化
+### 2.1 环境安装与必设环境变量
 
-| 参数 | 示例值 | 含义与调优要点 |
+新架构模型（如新一代 Qwen / MoE / VL）强依赖特定版本的 `vllm` 与 `transformers`，优先使用验证过的容器镜像，或在独立环境中锁版本：
+
+```shell
+conda create -n vllm python=3.12 -y && conda activate vllm
+pip install uv && uv pip install "vllm==<target_version>"
+```
+
+> 集群共享盘环境下，尽量使用镜像内置或本地化 Python/`vllm`，避免 `PATH` 混入慢速网络盘导致导入极慢或依赖错位。
+
+| 环境变量 | 推荐值 | 作用 |
 | :--- | :--- | :--- |
-| `--tensor-parallel-size` (`-tp`) | `2` / `4` / `8` | 张量并行卡数；优先留在单机 NVLink 内，需能整除注意力头数（尤其是 GQA 的 `num_key_value_heads`） |
-| `--data-parallel-size` (`-dp`) | `1` / `2` / `4` | 数据并行副本数；单组 TP 已能放下模型和 KV Cache 时，扩 DP 比继续拉大 TP 的总吞吐更高（少跨卡 AllReduce） |
-| `--pipeline-parallel-size` (`-pp`) | `1` / `${NUM_NODES}` | 流水线并行阶数；通常跨机且单机放不下时才启用（搭配 Ray 后端） |
-| `--enable-expert-parallel` | 开关（MoE 专用） | MoE 模型跨卡切分专家权重；配合 TP/DP 减少单卡专家权重显存与通信开销 |
-| `--dtype` | `bfloat16` | 主计算与默认权重精度；Ampere/Hopper 及更新架构优先 `bfloat16`（数值范围比 `float16` 更稳，不易溢出） |
-| `--quantization` | `fp8_per_tensor` / `fp8` | 权重量化方案；256K 长上下文下常用 FP8 压低权重显存、把空间让给 KV Cache。**注意**：若权重本身已是预量化 checkpoint（检查 `config.json` 的 `quantization_config`），勿重复指定冲突的在线量化参数 |
-| `--kv-cache-dtype` | `auto` / `fp8` | KV Cache 精度；设为 `auto` 会跟随主精度（如 BF16），保长文与多步推理精度；显存极紧时才考虑 `fp8` 并评估掉点 |
+| `VLLM_USE_MODELSCOPE` | `0` | 禁用 ModelScope 拦截，强制读本地权重，防止离线环境触发 Hub 拉取 |
+| `VLLM_ENGINE_READY_TIMEOUT_S` | `1800` | 拉长初始化超时（秒）；长上下文 + 量化 + CUDA Graph 预热耗时较长，防误杀 |
+| `VLLM_USE_RUST_FRONTEND` | `0` | 关闭 Rust 前端；复杂自定义模板或特定版本存在兼容性问题时更稳妥 |
+| `VLLM_HTTP_MAX_REQUEST_BODY_SIZE` | `0` | 放行超大请求体（如多模态 base64 截图超过默认 32 MiB 时必设） |
+| `HF_HUB_OFFLINE` / `TRANSFORMERS_OFFLINE` | `1` | 彻底禁止离线集群尝试联网请求 HuggingFace |
 
-### 2.2 卡数与显存速算（TP / DP / EP 选型）
+### 2.2 卡数与显存速算
 
-拿到新模型先做三行粗估，再拍卡数与量化，避免反复试错 OOM：
+拿到新模型先做两行粗估，避免反复试错 OOM：
 
-1. **单卡权重显存**：
+1. **单卡权重显存**（MoE 按**总参数量**算，不按激活参数量）：
    $$\text{单卡权重显存} \approx \frac{\text{总参数量} \times \text{每参数字节数}}{\text{TP}}$$
-   其中 BF16/FP16 为 `2 B/param`，FP8 为 `1 B/param`，INT4 为 `0.5 B/param`（MoE 模型按**总参数量**算显存，不按激活参数量）。
+   BF16/FP16 = `2 B/param`，FP8 = `1 B/param`，INT4 = `0.5 B/param`（若有 N-gram 等超大嵌入表卸载到 CPU，则从 GPU 参数量中扣除）。
 2. **可用 KV Cache 空间**：
-   $$\text{KV Cache 可用显存} \approx \text{单卡总显存} \times \text{gpu\_memory\_utilization} - \text{单卡权重显存} - \text{激活与 CUDA Graph 余量}$$
-   例如 27B Dense 模型在 2×80GB 卡上跑 FP8（权重每卡约 `13.5 GB`），`gpu_memory_utilization=0.85`（每卡约 `68 GB`），扣除激活与框架开销后每卡仍可留出约 `45+ GB` 给 256K KV Cache；若不量化走 BF16，单卡权重约 `27 GB`，并发长上下文容量会直接少一半。
-3. **并行策略选型优先级**：
-   - **能单卡/小 TP 放下**：优先开多实例或 `--data-parallel-size` 提吞吐，不要无谓拉高 TP（每层多两次 AllReduce 通信）；
-   - **单卡放不下或单条 256K KV Cache 吃紧**：在**单机 NVLink 内**扩 TP；
-   - **MoE 大模型**：结合 `DP + EP` 或 `TP + EP` 切分专家；
-   - **单机 8 卡仍放不下**：再跨机加 PP（Ray 后端）。
+   $$\text{单卡可用 KV 显存} \approx \text{单卡显存} \times \text{gpu\_memory\_utilization} - \text{单卡权重} - \text{激活与 CUDA Graph 余量（约 5-10 GB）}$$
 
-### 2.3 长上下文、显存与批处理调度
+**选型口诀**：
+- **单卡/小 TP 放得下** → 优先扩多副本（或 `--data-parallel-size`），少跨卡通信、总吞吐最高；
+- **放不下或极端长文（如满载 1M）KV 吃紧** → 在**单机 NVLink 内**扩 TP；
+- **MoE 超大模型** → 结合 `TP/DP + EP`（`--enable-expert-parallel`）；
+- **单机 8 卡仍放不下** → 跨机加 PP（Ray 后端）。
 
-| 参数 | 示例值 | 含义与调优要点 |
+### 2.3 新模型接入 6 步核对清单
+
+迁移部署新模型（尤其是新一代 Qwen / MoE / VL）时，写启动命令前先查完这 6 项：
+
+| 序号 | 核对项 | 检查方法与动作 |
 | :--- | :--- | :--- |
-| `--max-model-len` | `262144`（256K） | 服务允许的最大单请求总长度（输入 + 输出），不可超过模型配置或 RoPE scaling 支持上限 |
-| `--gpu-memory-utilization` | `0.85` | vLLM 预分配的显存占比；纯文本可尝试 `0.90`，**多模态 + 超长上下文建议留 10%~15% 余量**给视觉编码器激活、CUDA Graph 与临时 buffer |
-| `--max-num-seqs` | `32` | 单步最大并发调度序列数；同时影响 CUDA Graph 捕获上界，过大增加启动耗时和显存占用 |
-| `--max-num-batched-tokens` | `8192` | 单次迭代最多处理的 token 总数（Prefill + Decode 合计）；256K 场景需设为合理上限（如 `8192` / `16384`），防止单条超长 Prefill 撑爆激活显存 |
-| `--enable-prefix-caching` | 开关 | **Agent 多轮对话必开**；自动缓存相同前缀的 KV Cache（系统提示词、工具定义、历史对话），多轮任务命中率常达 80%+，显著降 TTFT |
-| `--enable-chunked-prefill` | 开关 | **长上下文必开**；把超长输入按 `--max-num-batched-tokens` 切块，与 Decode 穿插调度，消除单条长请求卡死全服 |
+| 1 | **架构与版本支持** | 查 `config.json` 的 `architectures`，确认当前 `vllm` / `transformers` 原生支持 |
+| 2 | **是否预量化** | 查 `config.json` 是否已有 `quantization_config`（已量化勿叠加在线 `--quantization`） |
+| 3 | **并行与卸载策略** | 按 2.2 节估显存；MoE 评估 `--moe-backend` / EP；含超大 N-gram 表评估 CPU offload |
+| 4 | **上下文与调度上限** | 查 `max_position_embeddings` 与 `rope_scaling`，设定 `--max-model-len` 与调度参数 |
+| 5 | **是否多模态（VL）** | 纯文本删掉 `--mm-*` / `--limit-mm-per-prompt`；VL 必限像素或单请求图数防 OOM |
+| 6 | **Tokenizer 与 Parser** | 自定义 tokenizer 必加 `--trust-remote-code`；用 `vllm serve --help \| grep -A 5 -E "tool-call-parser\|reasoning-parser"` 核对当前版本精确 parser 名 |
 
-> **参数联动提醒**：`--enable-chunked-prefill` 与 `--max-num-batched-tokens` 强联动。开启 Chunked Prefill 后，256K 请求会被切成多个 `8192` 的块逐步 Prefill；如果关闭 Chunked Prefill 而 `--max-num-batched-tokens < --max-model-len`，启动或处理长请求时会直接报错。
+**1 秒零显存确认架构支持**：
 
-### 2.4 多模态（Vision-Language）控制
-
-> 纯文本模型无需配置以下 `--mm-*` 参数。
-
-| 参数 | 示例值 | 含义与调优要点 |
-| :--- | :--- | :--- |
-| `--mm-encoder-tp-mode` | `data` | 视觉编码器（ViT）的并行模式；`data` 表示多图在 TP 卡间做数据并行，避免 ViT 内部小层频繁 AllReduce，吞吐通常优于 `weights` |
-| `--mm-processor-kwargs` | `'{"max_pixels":3686400}'` | 透传给多模态预处理器的参数；限制单图最大像素（`3,686,400` 约合 `1920×1920`），防止高清截图展开成上万个 visual token 撑爆上下文与显存 |
-| `--limit-mm-per-prompt` | `'{"image":16}'`（按需） | 限制单条请求允许携带的多模态对象上限，防止异常多图请求引发 OOM |
-
-### 2.5 Reasoning、Tool Call 与 Chat Template
-
-这是 Agent 与推理模型部署时**最容易踩坑**的区域，任何一项不匹配都会导致 `tool_calls` 或 `reasoning_content` 解析失败并退化成普通文本。
-
-| 参数 | 示例值 | 含义与调优要点 |
-| :--- | :--- | :--- |
-| `--enable-auto-tool-choice` | 开关 | 允许客户端传入 `tool_choice="auto"`；启用 `--tool-call-parser` 前必须打开 |
-| `--tool-call-parser` | `qwen3_coder` / `hermes` 等 | 解析工具调用标记并映射为 OpenAI 规范的 `tool_calls` 字段；不同模型变体格式可能不同，需与模板严格匹配 |
-| `--reasoning-parser` | `qwen3` / `deepseek_r1` 等 | 将思考标记（如 `<think>...</think>`）剥离到响应的 `reasoning_content` 字段，避免污染最终 `content` |
-| `--chat-template` | `${CHAT_TEMPLATE}` | 外挂自定义 Jinja2 模板，覆盖权重目录默认模板（例如定制 `reasoning_effort` 档位映射或修复工具返回格式） |
-| `--chat-template-content-format` | `openai` | 指定传入模板的消息内容格式；多模态模型或使用 OpenAI 标准 content list 数组时建议显式设为 `openai` |
-
-不同版本 vLLM 内置的 parser 名称会持续新增，写脚本前直接用 CLI 自查当前环境支持的精确名称：
-
-```shell
-vllm serve --help | grep -A 5 -E "tool-call-parser|reasoning-parser"
+```bash
+jq '{architectures, model_type, transformers_version}' "$MODEL_DIR/config.json"
+python -c "from vllm.model_executor.models.registry import ModelRegistry; print('<ArchName>' in ModelRegistry.get_supported_archs())"
+python -c "from transformers import AutoConfig; print(type(AutoConfig.from_pretrained('$MODEL_DIR', trust_remote_code=True)))"
 ```
 
 ---
 
-## 三、启动脚本模板与工程自检
+## 三、启动配置：核心参数速查与脚本模板
 
-### 3.1 标准启动脚本（纯 Bash）
+### 3.1 核心参数速查
 
-日常调试与部署优先保持脚本干净可读，一眼看清核心参数：
+#### A. 并行、精度与算子
+
+| 参数 | 常用值 | 含义与选型要点 |
+| :--- | :--- | :--- |
+| `--tensor-parallel-size` (`-tp`) | `2` / `4` / `8` | 张量并行卡数；留在单机 NVLink 内，需整除注意力头数（尤其是 GQA 的 `num_key_value_heads`） |
+| `--data-parallel-size` (`-dp`) | `1` / `2` / `4` | 数据并行副本数；单组 TP 能放下时，扩 DP 或多实例比拉大 TP 吞吐更高 |
+| `--pipeline-parallel-size` (`-pp`) | `1` / `${NUM_NODES}` | 流水线并行阶数；单机放不下需要跨机时启用 |
+| `--enable-expert-parallel` | 开关 | MoE 跨卡切分专家权重，降低单卡专家显存与通信 |
+| `--moe-backend` | `triton` / 默认 | MoE 底层算子；`triton` 最稳兼容好，Hopper（H800）大 batch 下默认融合后端通常快 10%~25%（切前先单副本验证） |
+| `--engram-config` | `'{"cpu_offload":true}'` | 将超大 N-gram 查表权重卸载到主机内存（如 Qwen4 的 20B N-gram），省出大量 GPU 显存 |
+| `--dtype` | `bfloat16` | 主计算精度；Ampere/Hopper 及更新架构首选 `bfloat16` |
+| `--quantization` | `fp8` / `fp8_per_tensor` | 在线权重量化；预量化权重勿重复指定 |
+| `--kv-cache-dtype` | `auto` / `fp8` / `nvfp4` | KV Cache 精度；`auto` 跟随 BF16；原生 QAT 支持的 `nvfp4`（配合 `--attention-config.indexer_kv_dtype fp8`）可将 KV 池放大 3~4 倍 |
+
+#### B. 长上下文与批调度
+
+| 参数 | 常用值 | 含义与选型要点 |
+| :--- | :--- | :--- |
+| `--max-model-len` | `262144` / `1048576` | 单请求最大总长度（输入 + 输出），不可超过模型支持上限 |
+| `--gpu-memory-utilization` | `0.85` / `0.92` | 预分配显存占比；多模态/长上下文建议从 `0.85` 起步，确认稳定后再提到 `0.90~0.92` |
+| `--max-num-seqs` | `32` / `64` / `128` | **单实例**最大并发请求数（多副本总上限 = 单实例 × 副本数）；过高会触发抢占或增加 CUDA Graph 开销 |
+| `--max-num-batched-tokens` | `8192` / `16384` | **单步迭代**最大打包 token 数（Prefill + Decode 合计）；`8192` 延迟稳，`16384` 离线 Rollout/评测总吞吐更高 |
+| `--enable-prefix-caching` | 开关 | **Agent 必开**；复用相同前缀的 KV Cache，KV 充裕时多轮命中率常达 85%~93% |
+| `--enable-chunked-prefill` | 开关 | **长上下文必开**；按 `--max-num-batched-tokens` 切块 Prefill，与 Decode 穿插执行防卡死 |
+
+> **硬约束**：若关闭 `--enable-chunked-prefill` 且 `--max-num-batched-tokens < --max-model-len`，处理长请求会直接报错。
+
+#### C. 多模态（Vision-Language，纯文本跳过）
+
+| 参数 | 常用值 | 含义与选型要点 |
+| :--- | :--- | :--- |
+| `--mm-encoder-tp-mode` | `data` | 视觉编码器（ViT）按图做数据并行，吞吐通常优于 `weights` |
+| `--mm-processor-kwargs` | `'{"max_pixels":3686400}'` | 限制单图最大像素（约 `1920×1920`），防高清图展开成上万 visual token 撑爆显存 |
+| `--limit-mm-per-prompt` | `'{"image":16,"video":0}'` | 限制单请求携带的多模态对象上限，防异常请求 OOM |
+
+#### D. Reasoning、Tool Call 与模板（Agent 最易踩坑）
+
+| 参数 | 常用值 | 含义与选型要点 |
+| :--- | :--- | :--- |
+| `--trust-remote-code` | 开关 | 模型自带自定义 tokenizer/processor（如 Qwen4 `tokenization_qwen4.py`）时必开 |
+| `--enable-auto-tool-choice` | 开关 | 允许客户端传 `tool_choice="auto"`；开 `--tool-call-parser` 前必开 |
+| `--tool-call-parser` | `qwen4` / `qwen3_coder` / `hermes` | 解析工具调用为结构化 `tool_calls` 数组，需与模型代际严格对应 |
+| `--reasoning-parser` | `qwen4` / `qwen3` / `deepseek_r1` | 剥离思考链避免污染 `content`。**注意**：不同版本 vLLM 输出字段名可能是 `reasoning` 或 `reasoning_content`，调用侧建议兼容读取 |
+| `--chat-template` | `${CHAT_TEMPLATE}` | 仅需覆盖默认模板时使用；自带原生 tokenizer 的新模型（如 Qwen4）无需强行外挂旧模板 |
+| `--chat-template-content-format` | `openai` | 多模态或 OpenAI 标准 content list 格式时建议显式指定 |
+
+### 3.2 标准启动脚本与启动前自检
+
+保持变量全部置顶、自包含，方便直接复用到容器启动命令或本地脚本：
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 1. 模型与服务配置（可通过环境变量覆盖）
-MODEL_DIR="${MODEL_DIR:-/path/to/your/hf_checkpoint}"
+# 1. 模型与服务配置
+MODEL_DIR="${MODEL_DIR:-/path/to/hf_checkpoint}"
 MODEL_NAME="${MODEL_NAME:-my_served_model}"
-CHAT_TEMPLATE="${CHAT_TEMPLATE:-/path/to/chat_template.jinja}"
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8000}"
 
 # 2. 关键环境变量
 export VLLM_USE_MODELSCOPE=0
-export VLLM_USE_RUST_FRONTEND=0
 export VLLM_ENGINE_READY_TIMEOUT_S=1800
+export VLLM_HTTP_MAX_REQUEST_BODY_SIZE=0
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
-# 3. 启动参数
-args=(
-  serve "$MODEL_DIR"
-  --served-model-name "$MODEL_NAME"
-  --host "$HOST" --port "$PORT"
-  --tensor-parallel-size 2 --dtype bfloat16
-  --quantization fp8_per_tensor --kv-cache-dtype auto
-  --max-model-len 262144 --gpu-memory-utilization 0.85
-  --max-num-seqs 32 --max-num-batched-tokens 8192
-  --enable-prefix-caching --enable-chunked-prefill
-  # 多模态模型启用，纯文本模型删除以下两行
-  --mm-encoder-tp-mode data
-  --mm-processor-kwargs '{"max_pixels":3686400}'
-  # Agent 推理与工具调用解析（按目标模型实际格式调整）
-  --enable-auto-tool-choice --tool-call-parser qwen3_coder
-  --reasoning-parser qwen3
-  --chat-template "$CHAT_TEMPLATE" --chat-template-content-format openai
-)
-
-# 使用 exec 替换 shell 进程，确保容器/调度系统的 SIGTERM 直接送达 vLLM 优雅释放显存
-exec vllm "${args[@]}"
+# 3. 启动（exec 让 vLLM 作为 PID 1 直接接收 SIGTERM 优雅释放显存）
+exec vllm serve "$MODEL_DIR" \
+  --served-model-name "$MODEL_NAME" \
+  --host "$HOST" --port "$PORT" \
+  --trust-remote-code \
+  --dtype bfloat16 \
+  --tensor-parallel-size 4 \
+  --max-model-len 262144 \
+  --gpu-memory-utilization 0.85 \
+  --max-num-seqs 64 \
+  --max-num-batched-tokens 8192 \
+  --kv-cache-dtype auto \
+  --enable-prefix-caching \
+  --enable-chunked-prefill \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen4 \
+  --reasoning-parser qwen4 \
+  --limit-mm-per-prompt '{"image": 16, "video": 0}'
 ```
 
-### 3.2 启动前自检与零显存干跑校验（Python）
-
-大模型权重加载与预热耗时较长，正式拉起前推荐配两个轻量校验（独立保存为 `preflight.py`，若生产交付需要单文件 `serve.sh`，也可按需用 heredoc 内联进去）：
-
-1. **Pre-flight 完整性自检**（1 秒暴露低级错误：版本错位、共享盘路径污染、模板不可读、safetensors 分片缺失）：
+大模型冷启动耗时较长，正式拉起前可按需跑轻量自检（展开查看）：
 
 <details>
-<summary>查看 Pre-flight 自检代码（Python）</summary>
+<summary>展开：Pre-flight 分片完整性自检 & 零显存 CLI 参数干跑（Python）</summary>
+
+1. **Pre-flight 完整性自检**（1 秒暴露版本错位、模板不可读、safetensors 分片缺失）：
 
 ```python
 import importlib.metadata as md
-import json
-import os
-import sys
+import json, os, sys
 from pathlib import Path
 from vllm import envs
 
@@ -197,7 +208,6 @@ def preflight_check(model_dir: str, template_path: str = "", expected_vllm: str 
 
     if expected_vllm and version.split("+")[0] != expected_vllm:
         raise SystemExit(f"Expected vLLM {expected_vllm}, got {version}")
-
     if template_path:
         tpl = Path(template_path)
         if not tpl.is_file() or not os.access(tpl, os.R_OK):
@@ -213,23 +223,20 @@ def preflight_check(model_dir: str, template_path: str = "", expected_vllm: str 
         ]
         if missing:
             raise SystemExit(f"Incomplete or unreadable shards ({len(missing)}): {missing[:5]}")
-
     if envs.VLLM_USE_MODELSCOPE:
         raise SystemExit("Unexpected ModelScope override (VLLM_USE_MODELSCOPE != 0)")
 
     print("Validated local HF checkpoint:", model.name, config.get("architectures"))
 ```
 
-</details>
-
-2. **零显存 `--check-only` CLI 参数干跑**：直接复用 vLLM 内部参数解析器与校验器，**不占卡、不加载权重**即可验证整串 `vllm serve` 参数拼写、枚举值与互斥约束是否合法：
+2. **零显存 `--check-only` 参数干跑**（不占卡、不加载权重，验证整串 `vllm serve` 参数合法性）：
 
 ```python
 import sys
 from vllm.entrypoints.cli.serve import cmd_init
 from vllm.utils.argparse_utils import FlexibleArgumentParser
 
-# 用法：python check_args.py serve /path/to/model --tensor-parallel-size 2 ...
+# 用法：python check_args.py serve /path/to/model --tensor-parallel-size 4 ...
 parser = FlexibleArgumentParser()
 cmd = cmd_init()[0]
 cmd.subparser_init(parser.add_subparsers(dest="subparser"))
@@ -238,31 +245,40 @@ cmd.validate(parsed)
 print("vLLM serve arguments parsed and validated. Server not started.")
 ```
 
-> **定位匹配 Python 的小技巧**：如果容器里 `python` 和 `vllm` 落在不同虚拟环境，可通过 `head -n 1 $(command -v vllm)` 读取 `vllm` 的 shebang 路径，确保运行自检的 Python 与 `vllm` CLI 来自同一环境。
+> 小技巧：若容器里 `python` 与 `vllm` 不在同一环境，通过 `head -n 1 $(command -v vllm)` 读取 shebang 定位匹配 Python。
+
+</details>
+
+### 3.3 什么时候需要 Ray（多机部署 3 条原则）
+
+> **先分清**：单机多卡（默认 `mp` 多进程后端）以及**多副本水平扩容**（每个副本是独立完整模型，由负载均衡分发）都**不需要 Ray**；只有**单个模型太大、单机 8 卡放不下，必须把同一个模型跨机切分**（`PP > 1` 或跨机 `TP`）时才需要起 Ray。
+
+Ray 基础拉起命令见 [deploy_and_request.md](./deploy_and_request.md#使用-vllm-部署)，跨机只抓 3 条：
+- **机内 TP，跨机 PP**：`--tensor-parallel-size` 吃满单机 NVLink，`--pipeline-parallel-size` 设为节点数。
+- **所有节点环境一致**：镜像、Python/`vllm` 路径、权重挂载路径在 Head 与 Worker 完全一致。
+- **多网卡显式绑网卡**：建链超时时显式设置 `NCCL_SOCKET_IFNAME`、`GLOO_SOCKET_IFNAME`、`TP_SOCKET_IFNAME`。
 
 ---
 
-## 四、多机部署原则与上线验证
+## 四、上线验收与实时体检（`curl` 速查）
 
-### 4.1 多机部署（Ray）核心原则
-
-多机 Ray 集群的基础拉起命令（`ray start --head` / `ray start --address` + `--distributed-executor-backend ray`）见 [deploy_and_request.md](./deploy_and_request.md#使用-vllm-部署)，跨机部署重点把握 3 条原则：
-
-- **机内走 TP，跨机走 PP**：`--tensor-parallel-size` 尽量设为单机卡数（吃满机内 NVLink），`--pipeline-parallel-size` 设为节点数（跨机只传层间激活，通信量远小于跨机 TP）。
-- **所有节点环境严格一致**：镜像版本、Python/`vllm` 路径及权重目录挂载路径需在 Head 与所有 Worker 保持一致。
-- **多网卡环境显式绑网卡**：遇到 Ray 或 NCCL 建链超时，显式指定高速网卡名（`NCCL_SOCKET_IFNAME`、`GLOO_SOCKET_IFNAME`、`TP_SOCKET_IFNAME`）。
-
-### 4.2 上线冒烟验证（Reasoning + Tool Call）
-
-服务就绪后不要只测 `/health`，务必用一条带 `tools` 的请求确认 **`reasoning_content` 与 `tool_calls` 均已正确解析**：
+先定义目标服务地址变量：
 
 ```bash
-# 1. 健康检查与模型列表
-curl -s http://127.0.0.1:8000/health && echo "OK"
-curl -s http://127.0.0.1:8000/v1/models | jq .
+URL="http://<service-host>:8000"
+```
 
-# 2. 冒烟验证 Reasoning + Tool Call 解析
-curl -s http://127.0.0.1:8000/v1/chat/completions \
+### 4.1 上线冒烟验证（健康 + 模型 + Reasoning & Tool Call）
+
+不要只测 `/health`，务必用带 `tools` 的请求确认思考链与工具调用均已正确结构化解析：
+
+```bash
+# 1. 健康检查与已加载模型信息
+curl -sS -w "HTTP %{http_code}\n" "${URL}/health"
+curl -sS "${URL}/v1/models" | jq '.data[] | {id, max_model_len, root}'
+
+# 2. Reasoning + Tool Call 冒烟
+curl -sS "${URL}/v1/chat/completions" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "my_served_model",
@@ -281,53 +297,111 @@ curl -s http://127.0.0.1:8000/v1/chat/completions \
     }],
     "tool_choice": "auto",
     "max_tokens": 512
-  }' | jq '.choices[0].message | {content, reasoning_content, tool_calls}'
+  }' | jq '.choices[0].message | {content, reasoning, reasoning_content, tool_calls}'
 ```
 
-重点观察返回 JSON：
-- `reasoning_content` 非空，且思考文本没有混进 `content`；
-- `tool_calls` 为标准结构化数组，而不是在 `content` 里吐出裸 `<tool_call>...</tool_call>` 文本。
+**通过标准**：`reasoning`（或 `reasoning_content`）非空且不混入 `content`；`tool_calls` 为结构化数组且 `content` 为 `null`（不裸露 `<tool_call>` 文本）。
 
-### 4.3 运行日志指标速读
+### 4.2 服务负载与吞吐体检（`curl` 速查）
 
-vLLM 周期打印的核心引擎日志格式如下：
+vLLM 默认在 `/metrics` 暴露全量 Prometheus 指标，无需进容器，4 条命令看透服务状态：
+
+#### ① 查实际生效的 KV Cache 参数与理论容量
+
+```bash
+curl -sS "${URL}/metrics" | grep '^vllm:cache_config_info{' \
+  | grep -oE '(cache_dtype|gpu_memory_utilization|kv_cache_size_tokens|kv_cache_max_concurrency|num_gpu_blocks|enable_prefix_caching)="[^"]+"'
+```
+
+- `cache_dtype` / `gpu_memory_utilization`：确认量化与显存占比已按预期生效；
+- `kv_cache_size_tokens`：单实例 KV 池总容量（如 `16,975,624` ≈ 17M tokens）；
+- `kv_cache_max_concurrency`：所有请求均打满 `max_model_len` 时的最坏并发倍数。
+
+#### ② 查当前瞬时负载、排队、KV 占用、抢占与报错
+
+```bash
+curl -sS "${URL}/metrics" | grep -E '^vllm:(num_requests_running|num_requests_waiting|kv_cache_usage_perc|num_preemptions_total|request_success_total)\{'
+```
+
+| 字段 | 判读标准 |
+| :--- | :--- |
+| `num_requests_running` | 当前在跑并发数；长期贴近 `--max-num-seqs` 说明单实例并发配额已满 |
+| `num_requests_waiting` | 排队数；持续 > 0 时结合下方 KV 占用决定加并发还是扩显存/副本 |
+| `kv_cache_usage_perc` | KV 池占用比例（`0.35` = 35%）；逼近 `0.90+` 为高危警戒线 |
+| `num_preemptions_total` | 显存不足触发的抢占重算次数；理想值 `0` |
+| `request_success_total` | 按 `stop` / `length` / `abort` / `error` 统计完成情况，核对有无异常中断 |
+
+#### ③ 查累计平均延迟（TTFT / 单流 OTPS）与前缀命中率
+
+```bash
+curl -sS "${URL}/metrics" | grep -E '^vllm:(prompt_tokens_total|generation_tokens_total|prefix_cache_queries_total|prefix_cache_hits_total|time_to_first_token_seconds_(sum|count)|inter_token_latency_seconds_(sum|count))\{'
+```
+
+- **前缀命中率** = `prefix_cache_hits_total / prefix_cache_queries_total`（多轮 Agent 理想 `80%~95%`）
+- **平均 TTFT（秒）** = `time_to_first_token_seconds_sum / time_to_first_token_seconds_count`
+- **单流平均 Decode OTPS（tok/s）** = `inter_token_latency_seconds_count / inter_token_latency_seconds_sum`
+- **平均单请求输入 / 输出长度** = `prompt_tokens_total`（或 `generation_tokens_total`）`/` `time_to_first_token_seconds_count`
+
+#### ④ 测 5 秒窗口的实时总吞吐（总输出 OTPS & 总 Prefill TPS）
+
+```bash
+m1=$(curl -sS "${URL}/metrics"); sleep 5; m2=$(curl -sS "${URL}/metrics")
+g1=$(echo "$m1" | awk '/^vllm:generation_tokens_total\{/{print $2}')
+g2=$(echo "$m2" | awk '/^vllm:generation_tokens_total\{/{print $2}')
+p1=$(echo "$m1" | awk '/^vllm:prompt_tokens_total\{/{print $2}')
+p2=$(echo "$m2" | awk '/^vllm:prompt_tokens_total\{/{print $2}')
+awk -v g1="$g1" -v g2="$g2" -v p1="$p1" -v p2="$p2" \
+  'BEGIN { printf "Window 5s: total_gen_OTPS=%.1f tok/s, total_prompt_TPS=%.1f tok/s\n", (g2-g1)/5, (p2-p1)/5 }'
+```
+
+> **多副本提醒**：若 `URL` 经由 Service 负载均衡转发给多个副本，两次 `curl` 可能落到不同 Pod 导致差值失真。测多副本实时吞吐时，请直连单个 Pod IP，或按 `vllm:prefix_cache_queries_created` 区分不同 Pod 后分别做差。
+
+### 4.3 引擎周期日志速读
 
 ```text
 Engine 000: Avg prompt throughput: 21331.0 tokens/s, Avg generation throughput: 1221.1 tokens/s, Running: 97 reqs, Waiting: 0 reqs, GPU KV cache usage: 19.0%, Prefix cache hit rate: 88.4%
 ```
 
-| 指标 | 关注重点与诊断信号 |
-| :--- | :--- |
-| `Avg prompt throughput` | Prefill 阶段吞吐；偏低时检查是否被超长序列或跨卡通信拖慢 |
-| `Avg generation throughput` | Decode 阶段吞吐；反映高并发下的整体生成速率 |
-| `Running / Waiting` | `Waiting` 持续大于 0 说明已触及 `--max-num-seqs` 或 KV Cache 容量上限 |
-| `GPU KV cache usage` | 长期逼近 `95%+` 会触发抢占（preemption/recompute），吞吐断崖下跌，应降低并发、缩 `max-model-len` 或扩大 TP |
-| `Prefix cache hit rate` | 多轮 Agent 场景若显著偏低，检查每轮是否无意变动了 system prompt、工具列表顺序或动态时间戳导致前缀失效 |
+与 `/metrics` 一一对应：重点看 `Running/Waiting`、`GPU KV cache usage`（警戒线 `90%+`）与 `Prefix cache hit rate`（偏低时检查 system prompt、工具顺序或动态时间戳是否每轮变动）。
 
 ---
 
-## 五、迁移适配新模型（如 Qwen 新一代 / MoE）核对清单
+## 五、吞吐调优与无损扩缩容
 
-把已有脚本迁移到新模型（例如部署 Qwen4）时，按以下 6 步逐项核对：
+### 5.1 吞吐瓶颈定位与调优速查
 
-| 序号 | 核对项 | 具体检查方法与动作 |
+先跑 4.2 节的 `curl` 体检，再按表对症下药：
+
+| 观测到的瓶颈信号 | 真实原因 | 优先调整动作 |
 | :--- | :--- | :--- |
-| 1 | **模型架构与版本支持** | 查看 `${MODEL_DIR}/config.json` 中的 `architectures` 字段，确认当前 `vllm` 与 `transformers` 版本已原生支持该架构 |
-| 2 | **Dense vs MoE 并行策略** | 按第 2.2 节重估权重与 KV Cache 显存；MoE 模型按总参数量估卡数，评估是否开启 `--enable-expert-parallel` 或 `DP + EP` |
-| 3 | **量化与 KV Cache 匹配** | 检查 `config.json` 是否含 `quantization_config`（已预量化权重不要再叠加上在线 `--quantization`） |
-| 4 | **上下文上限与调度参数** | 检查 `max_position_embeddings` 与 `rope_scaling`，按目标长度与卡数设定 `--max-model-len`、`--gpu-memory-utilization`、`--max-num-seqs` 和 `--max-num-batched-tokens` |
-| 5 | **是否多模态（VL）** | 纯文本模型删掉 `--mm-encoder-tp-mode` 与 `--mm-processor-kwargs`；VL 模型确认预处理器支持的像素上限键名 |
-| 6 | **模板与解析器对齐** | 查看权重自带的 `tokenizer_config.json` / `chat_template.jinja`，并用 `vllm serve --help` 核对支持的 `--tool-call-parser` 与 `--reasoning-parser`；先跑零显存干跑校验，拉起后用第 4.2 节冒烟脚本实测 |
+| `Waiting > 0`，但 `KV Cache` < 60% | 显存还很空，被单实例并发硬上限拦住 | 调大 `--max-num-seqs`（如 `32 → 64 → 128`） |
+| `KV Cache` ≥ 90% 或 `Preemptions > 0` | 显存 KV 池打满，历史前缀被挤出导致命中率暴跌 | 开启 KV 量化（如 `nvfp4` / `fp8`）、提高 `--gpu-memory-utilization`（`0.92`）、或扩副本 |
+| `Running` 已满、`KV Cache` 充裕、但 Rollout 总吞吐仍不够 | 算力利用率或跨卡通信成为瓶颈 | 调大 `--max-num-batched-tokens`（如 `16384`）；或同样卡数下**缩小 TP、增加独立副本**（如 `4×TP2` 替代 `2×TP4`） |
+| 多副本负载不均，且窗口前缀命中率明显下滑 | 请求在副本间随机漂移，导致多轮轨迹跨副本 Cache Miss | 客户端按 `session_id` / `task_id` 做一致性哈希路由 |
+| 高并发下 MoE 计算占比高 | 通用 Triton MoE 算子未吃满 Hopper 特性 | 单副本小测去掉 `--moe-backend triton`（走默认 Hopper 融合后端）对比 ITL |
+
+### 5.2 多实例无损扩缩容与探针
+
+在 K8s / 容器平台部署多副本时，做到 **“扩容不打到未就绪实例、缩容不掐断在跑请求”** 靠 4 项配合：
+
+1. **必配就绪探针（Readiness Probe）**：
+   - 大模型加载权重与预热需数分钟；不配探针时容器一起就挂流量，新副本启动期间请求会直接 `Connection refused`。
+   - 探测 `GET :8000/health`（初始延迟 `30~60s`、间隔 `10s`、超时 `5s`、失败阈值 `3`）。
+   - **坑点**：若平台仅支持 `EXEC` 探针，命令必须拆为独立参数数组 `["curl", "-sf", "http://127.0.0.1:8000/health"]`（单字符串不会自动套 `sh -c`，会报 `no such file or directory`）。
+2. **慎配存活探针（Liveness Probe）**：权重加载慢或超长上下文高负载时，过严的存活探针会把正常实例误杀陷入重启循环。
+3. **`exec` 启动 + 调大优雅停机时间**：脚本用 `exec vllm serve ...` 让 vLLM 作为 PID 1 接 `SIGTERM`，平台 `termination_grace_period_seconds` 设为 `300s`，给长生成请求留足收尾时间。
+4. **滚动更新策略**：多副本正式服务设 `maxUnavailable: 0`（先起新副本就绪后再摘旧副本）；单副本且集群卡紧时可先保持默认避免等卡卡死。
 
 ---
 
-## 六、常见问题排错速查
+## 六、常见报错与排错速查
 
 | 现象 | 常见原因 | 排查与处理 |
 | :--- | :--- | :--- |
-| 启动阶段 OOM | 权重 + CUDA Graph + `max-model-len` 预估显存超限，或 `gpu-memory-utilization` 过高 | 先加 `--enforce-eager` 关掉 CUDA Graph 确认基础显存是否够用；下调 `--gpu-memory-utilization`（如 `0.85`）、`--max-num-seqs` 或增大 TP |
-| 启动很久后报 timeout 退出 | 256K 长上下文 / FP8 权重转换 / 多卡编译耗时超过默认超时 | 调大 `VLLM_ENGINE_READY_TIMEOUT_S`（如 `1800`） |
-| `tool_calls` 为空、标签裸露在 `content` 中 | 未开 `--enable-auto-tool-choice`，或 `--tool-call-parser` 与 `chat_template` 输出格式不匹配 | 打印模型原始生成文本核对标签格式，并用 `vllm serve --help` 核对对应 parser 名称 |
-| `reasoning_content` 为空、`<think>` 混在正文 | `--reasoning-parser` 选错，或模板未注入思考开启前缀 | 核对 `chat_template` 的思考开关变量（如 `enable_thinking` / `reasoning_effort`）及对应 `--reasoning-parser` |
-| 多模态请求偶发 OOM 或延迟飙升 | 高分辨率原图未限制像素，展开成过多 visual token | 配置 `--mm-processor-kwargs '{"max_pixels":...}'` 与 `--limit-mm-per-prompt`，并将 `--mm-encoder-tp-mode` 设为 `data` |
-| 启动时尝试联网拉模型或报 Hub 错误 | `VLLM_USE_MODELSCOPE` 被环境变量开启，或权重目录缺 `config.json` / 分片损坏 | 设置 `VLLM_USE_MODELSCOPE=0` 并在启动前运行 Pre-flight 分片完整性检查 |
+| 启动阶段 OOM | 权重 + CUDA Graph + `max-model-len` 预估显存超限 | 先加 `--enforce-eager` 关 CUDA Graph 确认基础显存；下调 `--gpu-memory-utilization`、`--max-num-seqs` 或增大 TP |
+| 启动很久后报 timeout 退出 | 长上下文 / 量化转换 / 首次 JIT 编译耗时超过默认超时 | 调大 `VLLM_ENGINE_READY_TIMEOUT_S=1800`；必要时加 `--disable-flashinfer-autotune` 加速冷启动 |
+| `tool_calls` 为空、标签裸露在 `content` | 未开 `--enable-auto-tool-choice`，或 `--tool-call-parser` 与模型不匹配 | 核对原始输出标签并用 `vllm serve --help` 查精确 parser 名 |
+| `reasoning` 为空、思考链混入正文 | `--reasoning-parser` 选错，或客户端只读 `reasoning_content` 未兼容 `reasoning` | 核对 parser 名与返回 JSON 顶层字段 |
+| 多模态请求偶发 OOM 或 413 拒收 | 高分辨率原图展开过多 visual token，或 base64 请求体超 32 MiB | 配置 `--mm-processor-kwargs` 与 `--limit-mm-per-prompt`，并设 `VLLM_HTTP_MAX_REQUEST_BODY_SIZE=0` |
+| 启动时尝试联网拉模型或报 Hub 错误 | `VLLM_USE_MODELSCOPE` 未关闭，或权重分片缺失 | 设 `VLLM_USE_MODELSCOPE=0`、`HF_HUB_OFFLINE=1` 并跑 Pre-flight 分片校验 |
+| 就绪探针报 `exec: "curl ...": no such file or directory` | 容器平台 `EXEC` 探针将整行字符串当成单个可执行文件名 | 将探针命令拆分为独立参数数组：`["curl", "-sf", "http://127.0.0.1:8000/health"]` |
